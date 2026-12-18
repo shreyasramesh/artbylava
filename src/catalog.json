@@ -1,0 +1,228 @@
+[
+  {
+    "id": "mixed-media",
+    "name": "Mixed Media | 3D",
+    "source": "https://artbylava.myportfolio.com/mixed-media-san-francisco",
+    "works": [
+      {
+        "id": "mixed-media-01",
+        "title": "San Francisco Sunset, Seen from the Moon",
+        "description": "A mixed-media piece inspired by San Francisco sunsets. The moon is sculpted with clay for physical texture, while the skyline is rendered in soft purples and pinks—like watching the city dissolve into fog and color from far away",
+        "alt": "A sculpted moon on an easel with a lavender San Francisco skyline across its surface",
+        "width": 1034,
+        "height": 1017
+      },
+      {
+        "id": "mixed-media-02",
+        "title": "Old Town, Prague at dusk",
+        "alt": "Church towers in Prague in front of a yellow and blue evening sky",
+        "width": 1729,
+        "height": 1786
+      },
+      {
+        "id": "mixed-media-03",
+        "title": "Sea Glass, Happy Hour",
+        "alt": "Translucent pieces of sea glass arranged as drinks on a textured canvas",
+        "width": 1534,
+        "height": 1535
+      }
+    ]
+  },
+  {
+    "id": "inspired-by-artists",
+    "name": "Inspired by Artists",
+    "source": "https://artbylava.myportfolio.com/acrylic",
+    "description": "This work is inspired by Color by Felix, one of the first artists I followed on Youtube to self learn!",
+    "works": [
+      {
+        "id": "inspired-by-artists-01",
+        "alt": "A misty river flowing between dark pine trees and blue mountains",
+        "width": 2400,
+        "height": 1902
+      }
+    ]
+  },
+  {
+    "id": "gouache",
+    "name": "Gouache",
+    "source": "https://artbylava.myportfolio.com/gouache",
+    "works": [
+      {
+        "id": "gouache-01",
+        "title": "Sunset by Santorini",
+        "description": "Gift for a friends home, inspired by their honeymoon destination",
+        "alt": "White houses, a blue dome and red flowers overlooking the sunset in Santorini",
+        "width": 2151,
+        "height": 2400
+      },
+      {
+        "id": "gouache-02",
+        "alt": "A woman in red watching birds fly over domed buildings in a gold frame",
+        "width": 1872,
+        "height": 2385
+      },
+      {
+        "id": "gouache-03",
+        "alt": "A woman holding a bouquet of pink flowers in a gold frame",
+        "width": 1866,
+        "height": 2400
+      },
+      {
+        "id": "gouache-04",
+        "alt": "White flowers and green leaves painted against black",
+        "width": 1800,
+        "height": 2400
+      },
+      {
+        "id": "gouache-05",
+        "alt": "Orange flowers and green leaves painted against black",
+        "width": 1800,
+        "height": 2400
+      },
+      {
+        "id": "gouache-06",
+        "alt": "A lemon branch framed by a white oval against yellow",
+        "width": 1911,
+        "height": 2400
+      },
+      {
+        "id": "gouache-07",
+        "alt": "A boat on a pond surrounded by lily pads in a black frame",
+        "width": 2400,
+        "height": 1947
+      }
+    ]
+  },
+  {
+    "id": "urban-sketching",
+    "name": "Urban Sketching",
+    "source": "https://artbylava.myportfolio.com/urban-sketching",
+    "works": [
+      {
+        "id": "urban-sketching-01",
+        "alt": "An ornate peach building with a green roof and a row of trees",
+        "width": 2400,
+        "height": 1854
+      },
+      {
+        "id": "urban-sketching-02",
+        "alt": "A tall Gothic tower and archway in Prague",
+        "width": 1789,
+        "height": 2400
+      },
+      {
+        "id": "urban-sketching-03",
+        "alt": "A yellow Lisbon tram sketched in ink and watercolor",
+        "width": 1785,
+        "height": 2400
+      },
+      {
+        "id": "urban-sketching-04",
+        "alt": "Coffee and a pastry at a café table by the street",
+        "width": 1767,
+        "height": 2400
+      }
+    ]
+  },
+  {
+    "id": "acrylic",
+    "name": "Acrylic",
+    "source": "https://artbylava.myportfolio.com/acrylic-1",
+    "works": [
+      {
+        "id": "acrylic-01",
+        "alt": "Autumn trees reflected in the water on a canvas set on an easel",
+        "width": 2400,
+        "height": 2024
+      }
+    ]
+  },
+  {
+    "id": "san-francisco-in-watercolor",
+    "name": "San Francisco in Watercolor",
+    "source": "https://artbylava.myportfolio.com/san-francisco-in-watercolor",
+    "works": [
+      {
+        "id": "san-francisco-in-watercolor-01",
+        "alt": "Watercolor sketchbook panorama of the San Francisco waterfront and Golden Gate Bridge",
+        "width": 2400,
+        "height": 745
+      },
+      {
+        "id": "san-francisco-in-watercolor-02",
+        "alt": "A sketchbook spread of buildings, trees and a winding path",
+        "width": 2400,
+        "height": 687
+      },
+      {
+        "id": "san-francisco-in-watercolor-03",
+        "alt": "A red doorway and potted plants on a sunny storefront",
+        "width": 2400,
+        "height": 1829
+      }
+    ]
+  },
+  {
+    "id": "whimsical-minis",
+    "name": "Whimsical & Mini's",
+    "source": "https://artbylava.myportfolio.com/whimsical-minis",
+    "works": [
+      {
+        "id": "whimsical-minis-01",
+        "alt": "Portrait of a golden brown and white dog looking up",
+        "width": 1893,
+        "height": 2400
+      },
+      {
+        "id": "whimsical-minis-02",
+        "alt": "A golden croissant painted on pink textured paper",
+        "width": 507,
+        "height": 649
+      },
+      {
+        "id": "whimsical-minis-03",
+        "alt": "A little gray mouse in a patterned yellow dress and pink scarf",
+        "width": 726,
+        "height": 721
+      },
+      {
+        "id": "whimsical-minis-04",
+        "alt": "A potted plant with broad dark green leaves against a warm orange background",
+        "width": 427,
+        "height": 503
+      },
+      {
+        "id": "whimsical-minis-05",
+        "alt": "A girl sitting by a window overlooking snowy rooftops at night",
+        "width": 2400,
+        "height": 1753
+      }
+    ]
+  },
+  {
+    "id": "resin",
+    "name": "Resin",
+    "source": "https://artbylava.myportfolio.com/resin",
+    "works": [
+      {
+        "id": "resin-01",
+        "alt": "A slender clear resin piece with leaves, flowers and gold flakes",
+        "width": 734,
+        "height": 2400
+      }
+    ]
+  },
+  {
+    "id": "oil",
+    "name": "Oil",
+    "source": "https://artbylava.myportfolio.com/oil",
+    "works": [
+      {
+        "id": "oil-01",
+        "alt": "An orange with green leaves painted on wood",
+        "width": 711,
+        "height": 695
+      }
+    ]
+  }
+]

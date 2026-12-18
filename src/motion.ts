@@ -1,0 +1,105 @@
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import type { PointerEvent as ReactPointerEvent } from "react";
+
+export const reducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+export function useSize() {
+  const [size, setSize] = useState({ width: innerWidth, height: innerHeight });
+  useLayoutEffect(() => {
+    const onResize = () => setSize({ width: innerWidth, height: innerHeight });
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
+  return size;
+}
+
+// Frame-rate independent easing, with no animation loop while the scene is idle.
+export function useEase(goal: number, speed: number, initial = goal) {
+  const [value, setValue] = useState(initial);
+  const current = useRef(initial);
+  useLayoutEffect(() => {
+    if (reducedMotion()) {
+      current.current = goal;
+      setValue(goal);
+      return;
+    }
+    let frame = 0;
+    let last = performance.now();
+    const animate = (now: number) => {
+      const dt = Math.min(64, Math.max(0, now - last));
+      last = now;
+      const next = goal + (current.current - goal) * Math.exp(-speed * dt / 1000);
+      current.current = Math.abs(next - goal) < 0.0005 || reducedMotion() ? goal : next;
+      setValue(current.current);
+      if (current.current !== goal) frame = requestAnimationFrame(animate);
+    };
+    if (current.current !== goal) frame = requestAnimationFrame(animate);
+    return () => cancelAnimationFrame(frame);
+  }, [goal, speed]);
+  return value;
+}
+
+export function useKeys(onKey: (key: string) => void) {
+  useLayoutEffect(() => {
+    function keydown(e: KeyboardEvent) {
+      if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey ||
+          document.querySelector("dialog[open], [data-overlay]") ||
+          (e.target as HTMLElement).closest("input, textarea, select")) return;
+      if (e.key === "Enter" && (e.target as HTMLElement).closest("button, a")) return;
+      onKey(e.key);
+    }
+    window.addEventListener("keydown", keydown);
+    return () => window.removeEventListener("keydown", keydown);
+  }, [onKey]);
+}
+
+type Drag = { id: number; start: number; last: number; time: number; velocity: number; moved: boolean };
+
+export function usePan(move: (pixels: number, wheel: boolean) => void, settle: (velocity: number) => void) {
+  const drag = useRef<Drag | null>(null);
+  const wheel = useRef<number>(0);
+  const suppressClick = useRef(false);
+  useEffect(() => () => clearTimeout(wheel.current), []);
+  const finish = (e: ReactPointerEvent) => {
+    const d = drag.current;
+    if (!d || d.id !== e.pointerId) return;
+    if (d.moved) settle(e.timeStamp - d.time < 90 ? d.velocity : 0);
+    drag.current = null;
+  };
+  return {
+    onPointerDown(e: ReactPointerEvent) {
+      if (e.button !== 0 || !e.isPrimary) return;
+      clearTimeout(wheel.current);
+      suppressClick.current = false;
+      drag.current = { id: e.pointerId, start: e.clientX, last: e.clientX, time: e.timeStamp, velocity: 0, moved: false };
+    },
+    onPointerMove(e: ReactPointerEvent) {
+      const d = drag.current;
+      if (!d || d.id !== e.pointerId) return;
+      if (!d.moved && Math.abs(d.start - e.clientX) < 5) return;
+      if (!d.moved) e.currentTarget.setPointerCapture(e.pointerId);
+      suppressClick.current = d.moved = true;
+      const delta = d.last - e.clientX;
+      d.velocity = delta / Math.max(10, e.timeStamp - d.time);
+      d.time = e.timeStamp;
+      d.last = e.clientX;
+      move(delta, false);
+    },
+    onPointerUp: finish,
+    onPointerCancel: finish,
+    onClickCapture(e: React.MouseEvent) {
+      if (suppressClick.current && e.detail) {
+        e.stopPropagation();
+        e.preventDefault();
+        suppressClick.current = false;
+      }
+    },
+    onWheel(e: React.WheelEvent) {
+      if (e.ctrlKey) return;
+      const x = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+      move(x * (e.deltaMode ? 18 : 1) * 0.55, true);
+      clearTimeout(wheel.current);
+      wheel.current = window.setTimeout(() => settle(0), 130);
+    }
+  };
+}

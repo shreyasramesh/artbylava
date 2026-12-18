@@ -53,9 +53,11 @@ export function useKeys(onKey: (key: string) => void) {
   }, [onKey]);
 }
 
-type Drag = { id: number; start: number; last: number; time: number; velocity: number; moved: boolean };
+type Drag = { id: number; x: number; y: number; time: number; velocity: number; moved: boolean };
 
-export function usePan(move: (pixels: number, wheel: boolean) => void, settle: (velocity: number) => void) {
+// Positive motion means advancing along the exhibition. The rotunda accepts
+// either axis, while the hanging line tracks horizontal drags only.
+export function usePan(move: (pixels: number, wheel: boolean) => void, settle: (velocity: number) => void, bothAxes = false) {
   const drag = useRef<Drag | null>(null);
   const wheel = useRef<number>(0);
   const suppressClick = useRef(false);
@@ -63,7 +65,7 @@ export function usePan(move: (pixels: number, wheel: boolean) => void, settle: (
   const finish = (e: ReactPointerEvent) => {
     const d = drag.current;
     if (!d || d.id !== e.pointerId) return;
-    if (d.moved) settle(e.timeStamp - d.time < 90 ? d.velocity : 0);
+    if (d.moved) settle(e.type === "pointercancel" || e.timeStamp - d.time > 80 ? 0 : d.velocity);
     drag.current = null;
   };
   return {
@@ -71,18 +73,21 @@ export function usePan(move: (pixels: number, wheel: boolean) => void, settle: (
       if (e.button !== 0 || !e.isPrimary) return;
       clearTimeout(wheel.current);
       suppressClick.current = false;
-      drag.current = { id: e.pointerId, start: e.clientX, last: e.clientX, time: e.timeStamp, velocity: 0, moved: false };
+      drag.current = { id: e.pointerId, x: e.clientX, y: e.clientY, time: e.timeStamp, velocity: 0, moved: false };
     },
     onPointerMove(e: ReactPointerEvent) {
       const d = drag.current;
       if (!d || d.id !== e.pointerId) return;
-      if (!d.moved && Math.abs(d.start - e.clientX) < 5) return;
+      const dx = d.x - e.clientX, dy = d.y - e.clientY;
+      const delta = bothAxes && Math.abs(dy) > Math.abs(dx) ? dy : dx;
+      if (!d.moved && Math.abs(delta) <= 3) return;
       if (!d.moved) e.currentTarget.setPointerCapture(e.pointerId);
       suppressClick.current = d.moved = true;
-      const delta = d.last - e.clientX;
-      d.velocity = delta / Math.max(10, e.timeStamp - d.time);
+      const speed = delta / Math.max(1, e.timeStamp - d.time);
+      d.velocity = d.velocity * 0.6 + speed * 0.4;
       d.time = e.timeStamp;
-      d.last = e.clientX;
+      d.x = e.clientX;
+      d.y = e.clientY;
       move(delta, false);
     },
     onPointerUp: finish,
@@ -96,8 +101,8 @@ export function usePan(move: (pixels: number, wheel: boolean) => void, settle: (
     },
     onWheel(e: React.WheelEvent) {
       if (e.ctrlKey) return;
-      const x = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
-      move(x * (e.deltaMode ? 18 : 1) * 0.55, true);
+      const amount = (e.deltaX + e.deltaY) * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? innerHeight : 1);
+      move(Math.max(-120, Math.min(120, amount)), true);
       clearTimeout(wheel.current);
       wheel.current = window.setTimeout(() => settle(0), 130);
     }

@@ -47,13 +47,27 @@
 section:last-child .row:last-child, .index section .row:last-child { border-bottom: 1px solid var(--line); }
 .row > a { display: flex; align-items: center; gap: 40px; padding: 24px 5px; font-size: 19px; }
 .row a > img, .cover { display: block; width: 38%; flex: none; height: auto; max-height: 480px; object-fit: contain; position: relative; }
-.cover img { width: 100%; height: auto; transition: opacity .5s ease; }
-.cover img + img { position: absolute; inset: 0; opacity: 0; }
+.cover img { width: 100%; height: auto; max-height: inherit; object-fit: contain; transition: opacity .5s ease; }
+.cover img + img { position: absolute; inset: 0; height: 100%; opacity: 0; background: var(--paper); }
 .row a:hover .cover img + img { opacity: 1; }
 .row small { display: block; margin-top: 8px; color: var(--muted); }
 .row-go { font: 13px var(--mono); margin: 0 35px 0 auto; transition: transform .2s; }
 .row a:hover .row-go { transform: translateX(6px); }
 .row .icon { position: absolute; right: 0; top: calc(50% - 16px); }
+@media (prefers-reduced-motion: no-preference) {
+  .list .section-head, .list-heading { animation: rise .65s ease both; }
+  .list section:first-of-type .row:nth-of-type(-n+5) {
+    animation: unveil 1.15s cubic-bezier(.3,.05,.25,1) both;
+  }
+  .list section:first-of-type .row:nth-of-type(3) { animation-delay: .11s; }
+  .list section:first-of-type .row:nth-of-type(4) { animation-delay: .165s; }
+  .list section:first-of-type .row:nth-of-type(5) { animation-delay: .22s; }
+  @keyframes unveil {
+    0% { opacity: 0; filter: blur(6px); clip-path: polygon(0 100%, 25% 100%, 50% 100%, 75% 100%, 100% 100%, 100% 100%, 0 100%); }
+    46% { opacity: 1; filter: blur(1px); clip-path: polygon(0 70%, 25% 63%, 50% 75%, 75% 64%, 100% 69%, 100% 100%, 0 100%); }
+    100% { opacity: 1; filter: blur(0); clip-path: polygon(0 0, 25% 0, 50% 0, 75% 0, 100% 0, 100% 100%, 0 100%); }
+  }
+}
 @supports (animation-timeline: view()) {
   .row > a { animation: reveal linear both; animation-timeline: view(); animation-range: entry 0% entry 40%; }
   @keyframes reveal { from { opacity: .1; transform: translateY(18px); filter: blur(5px); } to { opacity: 1; transform: translateY(0); filter: none; } }

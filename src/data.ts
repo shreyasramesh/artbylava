@@ -36,11 +36,15 @@ export function number(n: number) {
 }
 
 export function art(item: Artwork, size: "small" | "preview" | "full" = "preview") {
-  return "/art/" + item.id + (size === "full" ? "" : "-" + size) + ".webp";
+  return "/art/" + item.id + (size === "full" ? "" : "-" + size) + ".webp?v=2";
 }
 
 export function cover(collection: Collection) {
-  return "/art/" + collection.id + "-cover.webp";
+  return art(coverWork(collection));
+}
+
+export function coverWork(collection: Collection) {
+  return collection.works[collection.id === "urban-sketching" || collection.id === "san-francisco-in-watercolor" ? 2 : 0];
 }
 
 export function collectionPath(collection: Collection) {

@@ -31,7 +31,8 @@ For a new piece, add its stable ID, full image dimensions and accessible descrip
 | `<id>.webp` | Detail and close-up | Up to 2400 px |
 | `<id>-preview.webp` | Gallery and lists | Up to 720 px |
 | `<id>-small.webp` | Search | Up to 160 px |
-| `<collection-id>-cover.webp` | Collection cover | 960 px wide |
+
+The gallery, covers, search and saved works all use the extracted art. [data.ts](src/data.ts) selects a representative work per collection. The moon and two miniatures use transparent cutouts from Materialist’s BiRefNet segmentation step. Flat art was aligned to its painted edges using four-point perspective correction, with signed paper margins preserved. The original photographs are available through the source links and the initial Git revision.
 
 The front page projects wall and painting positions with [projection.ts](src/projection.ts). The collection view animates the hanging sheets separately. Both support keyboard navigation and the system reduced-motion preference.
 

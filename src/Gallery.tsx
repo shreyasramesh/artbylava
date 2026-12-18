@@ -1,29 +1,35 @@
-import { memo, useEffect, useRef, useState } from "react";
+import { memo, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { art, byId, collections, collectionPath, mod, workPath } from "./data";
 import type { Collection, Work } from "./data";
-import { reducedMotion, useEase, useKeys, usePan, useSize } from "./motion";
-import { camera, units } from "./projection";
+import { reducedMotion, useKeys, usePan, useSize } from "./motion";
+import { blend, camera, closeUp, spacing, stroll, units } from "./projection";
 import type { Focus } from "./projection";
 import "./gallery.css";
 
 type Panel = { collection: Collection; work?: Work; width: number; height: number };
-const panels = collections.flatMap((collection): Panel[] => [
-  ...collection.works.map(item => {
-    const aspect = item.width / item.height;
-    const height = Math.min(0.129, 0.17 / aspect);
-    return { collection, work: byId.get(item.id), width: height * aspect, height };
-  }),
-  { collection, width: 0.074, height: 0.115 }
-]);
-const stops = collections.map(collection =>
-  panels.findIndex(p => p.collection === collection) + Math.min(2, collection.works.length - 1)
-);
-const range = Array.from({ length: 15 }, (_, i) => i - 6);
-// Stagger the two walls so the same piece never faces itself.
-const innerOffset = 8;
-const at = (step: number, inner = false) => panels[mod(step + (inner ? innerOffset : 0), panels.length)];
-let lastStep = stops[2];
+function painting(collection: Collection, index: number, inner: boolean): Panel {
+  const work = byId.get(collection.works[index].id)!;
+  const ratio = work.width / work.height;
+  const height = Math.min(inner ? 1.305 : 1.45, 2.35 / ratio);
+  return { work, collection, width: ratio * height, height };
+}
+
+// Every section starts with a wall card. Its first five pieces hang on the
+// long outer curve, with the rest opposite them on the shorter inner arc.
+const bays = collections.flatMap(collection => {
+  const outer: Panel[] = [{ collection, width: 1.15, height: 1.44 }];
+  collection.works.slice(0,5).forEach((_,i) => outer.push(painting(collection, i, false)));
+  return outer.map((item,i) => ({
+    outer: item,
+    inner: i % 2 === 0 && collection.works[5+i/2] ? painting(collection, 5+i/2, true) : null
+  }));
+});
+const stops = collections.map(c => bays.findIndex(b => b.outer.collection === c));
+const at = (step: number) => bays[mod(step, bays.length)];
+const nearest = (angle: number) => at(Math.round((angle + 0.25) / spacing)).outer.collection;
+const offsets = Array.from({length: 17}, (_,i) => i - 4);
+let lastAngle = stops[2] * spacing - 0.2;
 let firstVisit = true;
 
 const Painting = memo(function Painting({ item, close }: { item: Panel; close: boolean }) {
@@ -37,77 +43,124 @@ const Painting = memo(function Painting({ item, close }: { item: Panel; close: b
   </>;
 });
 
+function useTour() {
+  const [quiet, setQuiet] = useState(reducedMotion);
+  const [arriving, setArriving] = useState(firstVisit && !quiet);
+  const motion = useRef({
+    angle: lastAngle, target: lastAngle, start: firstVisit && !quiet ? performance.now() : null,
+    x: 0, y: 0, pose: arriving ? stroll(lastAngle - 5, 0, 0, 0, true) : stroll(lastAngle)
+  });
+  const [focus, setFocus] = useState<Focus | null>(null);
+  const [frame, setFrame] = useState(() => ({ angle: lastAngle, pose: stroll(lastAngle) }));
+  const [revision, refresh] = useState(0);
+  useEffect(() => {
+    firstVisit = false;
+    const media = matchMedia("(prefers-reduced-motion: reduce)");
+    const change = () => setQuiet(media.matches);
+    media.addEventListener("change", change);
+    return () => { media.removeEventListener("change", change); lastAngle = motion.current.target; };
+  }, []);
+
+  useLayoutEffect(() => {
+    const m = motion.current;
+    let request = 0;
+    let prior = performance.now();
+    const tick = (now: number) => {
+      const dt = Math.max(0, Math.min(1/30, (now - prior)/1000));
+      prior = now;
+      const t = m.start === null || quiet ? 1 : Math.min(1, (now - m.start)/5000);
+      if (t < 1) {
+        m.angle = m.target - 5 * (1-t) ** 3;
+      } else {
+        m.start = null;
+        if (!quiet && !focus) m.target += dt * 0.0075;
+        m.angle += (m.target - m.angle) * (quiet ? 1 : 1 - Math.exp(-2.45 * dt));
+      }
+      if (arriving && t >= 0.8) setArriving(false);
+      const pose = focus ? closeUp(focus) : quiet ? stroll(m.angle) : stroll(m.angle, m.x, m.y, now / 1000);
+      m.pose = quiet ? pose : blend(m.pose, pose, 1 - Math.exp(-(1 + 1.9*t*t) * dt));
+      setFrame({ angle: m.angle, pose: m.pose });
+      if (!quiet) request = requestAnimationFrame(tick);
+    };
+    tick(prior);
+    return () => cancelAnimationFrame(request);
+  }, [quiet, focus, revision, arriving]);
+
+  function move(delta: number) {
+    const m = motion.current;
+    if (m.start !== null) {
+      m.start = null;
+      m.target = m.angle;
+      setArriving(false);
+    }
+    m.target += delta;
+    setFocus(null);
+    if (quiet) refresh(n => n + 1);
+  }
+  function jump(dir: number) {
+    const m = motion.current;
+    const index = collections.indexOf(nearest(m.target));
+    const destination = stops[mod(index + dir, stops.length)] * spacing - 0.2;
+    const circumference = bays.length * spacing;
+    const delta = dir * mod((destination - m.target) * dir, circumference);
+    m.start = null;
+    move(delta);
+  }
+  return { frame, focus, setFocus, arriving, motion, move, jump };
+}
+
 export function Gallery() {
   const navigate = useNavigate();
   const { width, height } = useSize();
-  const [target, setTarget] = useState(lastStep);
-  const [selected, setSelected] = useState<Focus | null>(null);
-  const [zoomed, setZoomed] = useState(false);
+  const { frame, focus, setFocus, arriving, motion, move, jump } = useTour();
   const [tip, setTip] = useState("");
   const cursor = useRef<HTMLSpanElement>(null);
-  const [initial] = useState(() => firstVisit && !reducedMotion());
-  const intro = useEase(1, 3.25, initial ? 0 : 1);
-  useEffect(() => { firstVisit = false; }, []);
-  const zoom = useEase(zoomed ? 1 : 0, 7);
-  const walk = useEase(zoomed && selected ? selected.step : target, 8.5);
-  const position = walk - 6 * (1 - intro);
-  const center = Math.round(position);
-  const selectedIndex = zoomed && selected ? selected.step : Math.round(walk);
-  const collection = at(selectedIndex, zoomed && selected?.inner).collection;
-  const scene = camera(width, height, intro, zoom, selected);
-
-  function go(step: number) {
-    setZoomed(false);
-    setTip("");
-    lastStep = step;
-    setTarget(step);
-  }
-
-  function jump(dir: number) {
-    const base = zoomed && selected ? selected.step : Math.round(target);
-    const index = collections.indexOf(at(base, zoomed && selected?.inner).collection);
-    const next = stops[mod(index + dir, stops.length)];
-    const diff = mod((next - base) * dir, panels.length);
-    go(base + dir * (diff > panels.length / 2 ? diff - panels.length : diff));
-  }
+  const scene = camera(width, height, frame.pose);
+  const collection = focus ? at(focus.step).outer.collection : nearest(frame.angle);
+  const center = Math.floor(frame.angle / spacing);
 
   function activate(step: number, inner: boolean) {
-    const item = at(step, inner);
-    if (!item.work) return navigate(collectionPath(item.collection));
-    if (zoomed && selected?.step === step && selected.inner === inner) return navigate(workPath(item.work));
-    setSelected({ step, inner, width: item.width, height: item.height });
-    setZoomed(true);
-    setTip("Open artwork");
+    const item = inner ? at(step).inner : at(step).outer;
+    if (!item) return;
+    if (focus?.step === step && focus.inner === inner) {
+      navigate(item.work ? workPath(item.work) : collectionPath(item.collection));
+      return;
+    }
+    if (motion.current.start !== null) move(0);
+    setFocus({ step, inner, plaque: !item.work });
+    setTip(item.work ? "Open artwork" : "Open collection");
   }
 
   useKeys(key => {
-    if (key === "Escape") go(target);
-    if (key === "ArrowRight" || key === "ArrowDown") jump(1);
-    if (key === "ArrowLeft" || key === "ArrowUp") jump(-1);
-    if (key === "Enter") activate(selectedIndex, zoomed && !!selected?.inner);
+    if (key === "Escape") { setFocus(null); setTip(""); }
+    if (key === "ArrowLeft") move(-2 * spacing);
+    if (["ArrowRight", "ArrowUp", "ArrowDown"].includes(key)) move(2 * spacing);
+    if (key === "Enter") activate(focus?.step ?? Math.round(frame.angle / spacing + 4), !!focus?.inner);
   });
   const pan = usePan(
-    (delta, wheel) => go(lastStep + (wheel ? delta : -delta) / (wheel ? 380 : Math.min(180, height * 0.16))),
-    velocity => go(lastStep - Math.max(-2, Math.min(2, velocity * 0.55)))
+    (delta, wheel) => { setTip(""); move(delta * (wheel ? 0.0009 : 0.0022)); },
+    speed => { if (speed) move(0.0022 * 220 * Math.max(-3, Math.min(3, speed))); },
+    true
   );
 
   function wall(inner: boolean) {
-    const path = scene.wall(inner);
+    const path = inner ? scene.inner : scene.outer;
     if (!path) return null;
-    return <div className={inner ? "wall inner" : "wall"}>
+    return <div className={inner ? "wall inner" : "wall"} style={{opacity: inner ? scene.innerOpacity : 1}}>
       <svg width={width} height={height} aria-hidden="true"><path d={path} /></svg>
-      {range.map(offset => {
+      {offsets.map(offset => {
         const step = center + offset;
-        const item = at(step, inner);
-        const focused = zoomed && step === selected?.step && inner === selected.inner;
-        const distance = position - step;
-        const style = scene.panel(inner ? distance * 1.28 : distance, inner, item.width);
+        const item = inner ? at(step).inner : at(step).outer;
+        if (!item) return null;
+        const focused = step === focus?.step && inner === focus.inner;
+        const style = scene.panel(step, inner, item.width, !item.work);
         if (!style) return null;
-        const hint = !item.work ? "Enter collection" : focused ? "Open artwork" : "Look closer";
+        const hint = focused ? (item.work ? "Open artwork" : "Open collection") : "Look closer";
         return <button key={step} type="button" className="painting" tabIndex={-1}
           style={{ ...style, width: item.width * units, height: item.height * units }}
           aria-label={hint + " — " + (item.work?.title ?? item.collection.name)}
-          onPointerEnter={() => setTip(hint)} onPointerLeave={() => setTip("")}
+          onPointerEnter={e => { if (e.pointerType === "mouse" && !e.buttons) setTip(hint); }}
+          onPointerLeave={() => setTip("")}
           onClick={e => { e.stopPropagation(); activate(step, inner); }}>
           <Painting item={item} close={focused} />
         </button>;
@@ -115,12 +168,18 @@ export function Gallery() {
     </div>;
   }
 
-  return <div className={"gallery fullscreen" + (initial ? " arriving" : "") + (zoomed ? " looking" : "")} aria-label="Art gallery">
-    <div className="walk" {...pan} onClick={() => go(target)}
+  return <div className={"gallery fullscreen" + (arriving ? " arriving" : "") + (focus ? " looking" : "")} aria-label="Art gallery">
+    <div className="walk" {...pan} onClick={() => { setFocus(null); setTip(""); }}
       onMouseMove={e => {
         if (cursor.current) cursor.current.style.transform = "translate(" + (e.clientX + 16) + "px," + (e.clientY + 16) + "px)";
-      }}>
-      <div className="floor" style={{ top: scene.horizon }} />
+        if (!matchMedia("(hover: hover)").matches) return;
+        motion.current.x = 2 * e.clientX / width - 1;
+        motion.current.y = 1 - 2 * e.clientY / height;
+        const hint = (e.target as HTMLElement).closest(".painting")?.getAttribute("aria-label");
+        if (!e.buttons && hint) setTip(hint.split(" — ")[0]);
+      }}
+      onMouseLeave={() => { motion.current.x = motion.current.y = 0; setTip(""); }}>
+      <svg className="floor" width={width} height={height} aria-hidden="true"><path d={scene.floor} fillRule="evenodd"/></svg>
       {wall(false)}
       {wall(true)}
       <span ref={cursor} className="tip micro" hidden={!tip} aria-hidden="true">{tip}</span>
@@ -135,8 +194,8 @@ export function Gallery() {
       <button className="round" aria-label="Next collection" onClick={() => jump(1)}>→</button>
     </div>
     <p className="walk-hint micro">
-      {zoomed ? <>
-        <span className="desktop">Click the painting to open it</span><span className="touch">Tap the painting to open it</span>
+      {focus ? <>
+        <span className="desktop">Click the {focus.plaque ? "card" : "painting"} to open it</span><span className="touch">Tap the {focus.plaque ? "card" : "painting"} to open it</span>
         <span className="desktop">Esc or click away to step back</span><span className="touch">Tap away to step back</span>
       </> : <>
         <span className="desktop">Scroll or drag to walk round</span><span className="touch">Swipe to walk round</span>

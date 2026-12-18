@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { art, byId, collections, collectionPath, cover, mod, number, workPath } from "./data";
+import { art, byId, collections, collectionPath, cover, coverWork, mod, number, workPath } from "./data";
 import type { Collection } from "./data";
 import { useEase, useKeys, usePan, useSize } from "./motion";
 import { Save } from "./Controls";
@@ -13,7 +13,7 @@ function count(c: Collection) {
 function entries(group?: Collection) {
   if (!group) return collections.map(c => ({
     title: c.name, info: count(c), path: collectionPath(c), image: cover(c),
-    ratio: 202 / 158, alt: c.name, id: c.id
+    ratio: coverWork(c).width / coverWork(c).height, alt: coverWork(c).alt, id: c.id
   }));
   return group.works.map(item => {
     const w = byId.get(item.id)!;
@@ -37,7 +37,7 @@ export function Clothesline({ collection }: { collection?: Collection }) {
   const current = items[mod(center, n)];
   const compact = width <= 760;
   const low = height < 530;
-  const baseline = compact && !low ? (collection ? Math.max(218, height * 0.316) : height * 0.218)
+  const baseline = compact && !low ? (collection ? Math.max(218, height * 0.34) : height * 0.205)
     : Math.max(collection ? 140 : 112, height * (collection ? 0.32 : 0.285));
   const dip = Math.min(baseline - 70, height * 0.076);
   const pin = Math.min(24, height * 0.026);
@@ -55,8 +55,10 @@ export function Clothesline({ collection }: { collection?: Collection }) {
   function open() {
     navigate(current.path);
   }
-  const pan = usePan(delta => move(target.current + delta / (side + gap)),
-    v => move(Math.round(target.current + Math.max(-1.6, Math.min(1.6, v * 0.28)))));
+  const pan = usePan(
+    (delta, wheel) => move(target.current + delta / (wheel ? 192 : 100)),
+    () => move(Math.round(target.current))
+  );
   useKeys(key => {
     if (key === "ArrowRight" || key === "ArrowDown") move(Math.round(target.current) + 1);
     if (key === "ArrowLeft" || key === "ArrowUp") move(Math.round(target.current) - 1);
@@ -144,8 +146,8 @@ export function List({ home, collection }: { home: boolean; collection?: Collect
       }) : <div className="row">
         <Link to={collectionPath(group)}>
           <span className="cover">
-            <img alt="" src={cover(group)} width="202" height="158" loading="lazy"/>
-            {group.id === "gouache" && <img alt="" src="/art/gouache-cover-hover.webp" loading="lazy"/>}
+            <img alt="" src={cover(group)} width={coverWork(group).width} height={coverWork(group).height} loading="lazy"/>
+            {group.id === "gouache" && <img alt="" src={art(group.works[1])} loading="lazy"/>}
           </span>
           <span>{group.name}<small className="micro">{count(group)}</small></span>
           <span className="row-go">→</span>

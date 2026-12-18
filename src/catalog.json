@@ -8,23 +8,23 @@
         "id": "mixed-media-01",
         "title": "San Francisco Sunset, Seen from the Moon",
         "description": "A mixed-media piece inspired by San Francisco sunsets. The moon is sculpted with clay for physical texture, while the skyline is rendered in soft purples and pinks—like watching the city dissolve into fog and color from far away",
-        "alt": "A sculpted moon on an easel with a lavender San Francisco skyline across its surface",
-        "width": 1034,
-        "height": 1017
+        "alt": "A sculpted moon with a lavender San Francisco skyline across its surface",
+        "width": 906,
+        "height": 898
       },
       {
         "id": "mixed-media-02",
         "title": "Old Town, Prague at dusk",
         "alt": "Church towers in Prague in front of a yellow and blue evening sky",
-        "width": 1729,
-        "height": 1786
+        "width": 1311,
+        "height": 1352
       },
       {
         "id": "mixed-media-03",
         "title": "Sea Glass, Happy Hour",
         "alt": "Translucent pieces of sea glass arranged as drinks on a textured canvas",
-        "width": 1534,
-        "height": 1535
+        "width": 1270,
+        "height": 1293
       }
     ]
   },
@@ -52,44 +52,44 @@
         "title": "Sunset by Santorini",
         "description": "Gift for a friends home, inspired by their honeymoon destination",
         "alt": "White houses, a blue dome and red flowers overlooking the sunset in Santorini",
-        "width": 2151,
-        "height": 2400
+        "width": 1691,
+        "height": 2247
       },
       {
         "id": "gouache-02",
-        "alt": "A woman in red watching birds fly over domed buildings in a gold frame",
-        "width": 1872,
-        "height": 2385
+        "alt": "A woman in red watching birds fly over domed buildings",
+        "width": 990,
+        "height": 1526
       },
       {
         "id": "gouache-03",
-        "alt": "A woman holding a bouquet of pink flowers in a gold frame",
-        "width": 1866,
-        "height": 2400
+        "alt": "A woman holding a bouquet of pink flowers",
+        "width": 1027,
+        "height": 1604
       },
       {
         "id": "gouache-04",
         "alt": "White flowers and green leaves painted against black",
-        "width": 1800,
+        "width": 1839,
         "height": 2400
       },
       {
         "id": "gouache-05",
         "alt": "Orange flowers and green leaves painted against black",
-        "width": 1800,
+        "width": 1691,
         "height": 2400
       },
       {
         "id": "gouache-06",
-        "alt": "A lemon branch framed by a white oval against yellow",
-        "width": 1911,
-        "height": 2400
+        "alt": "Lemons and leafy branches on an oval watercolor painting",
+        "width": 1419,
+        "height": 1949
       },
       {
         "id": "gouache-07",
-        "alt": "A boat on a pond surrounded by lily pads in a black frame",
-        "width": 2400,
-        "height": 1947
+        "alt": "A boat on a pond surrounded by lily pads at sunset",
+        "width": 1269,
+        "height": 877
       }
     ]
   },
@@ -102,24 +102,24 @@
         "id": "urban-sketching-01",
         "alt": "An ornate peach building with a green roof and a row of trees",
         "width": 2400,
-        "height": 1854
+        "height": 1597
       },
       {
         "id": "urban-sketching-02",
         "alt": "A tall Gothic tower and archway in Prague",
-        "width": 1789,
+        "width": 1594,
         "height": 2400
       },
       {
         "id": "urban-sketching-03",
         "alt": "A yellow Lisbon tram sketched in ink and watercolor",
-        "width": 1785,
+        "width": 1598,
         "height": 2400
       },
       {
         "id": "urban-sketching-04",
         "alt": "Coffee and a pastry at a café table by the street",
-        "width": 1767,
+        "width": 1585,
         "height": 2400
       }
     ]
@@ -131,9 +131,9 @@
     "works": [
       {
         "id": "acrylic-01",
-        "alt": "Autumn trees reflected in the water on a canvas set on an easel",
-        "width": 2400,
-        "height": 2024
+        "alt": "Autumn trees reflected in the water",
+        "width": 2295,
+        "height": 1829
       }
     ]
   },
@@ -146,19 +146,19 @@
         "id": "san-francisco-in-watercolor-01",
         "alt": "Watercolor sketchbook panorama of the San Francisco waterfront and Golden Gate Bridge",
         "width": 2400,
-        "height": 745
+        "height": 497
       },
       {
         "id": "san-francisco-in-watercolor-02",
         "alt": "A sketchbook spread of buildings, trees and a winding path",
         "width": 2400,
-        "height": 687
+        "height": 500
       },
       {
         "id": "san-francisco-in-watercolor-03",
         "alt": "A red doorway and potted plants on a sunny storefront",
-        "width": 2400,
-        "height": 1829
+        "width": 1799,
+        "height": 1144
       }
     ]
   },
@@ -170,32 +170,32 @@
       {
         "id": "whimsical-minis-01",
         "alt": "Portrait of a golden brown and white dog looking up",
-        "width": 1893,
+        "width": 1866,
         "height": 2400
       },
       {
         "id": "whimsical-minis-02",
-        "alt": "A golden croissant painted on pink textured paper",
-        "width": 507,
-        "height": 649
+        "alt": "A painted golden croissant",
+        "width": 396,
+        "height": 235
       },
       {
         "id": "whimsical-minis-03",
         "alt": "A little gray mouse in a patterned yellow dress and pink scarf",
-        "width": 726,
-        "height": 721
+        "width": 373,
+        "height": 491
       },
       {
         "id": "whimsical-minis-04",
         "alt": "A potted plant with broad dark green leaves against a warm orange background",
-        "width": 427,
-        "height": 503
+        "width": 362,
+        "height": 498
       },
       {
         "id": "whimsical-minis-05",
         "alt": "A girl sitting by a window overlooking snowy rooftops at night",
-        "width": 2400,
-        "height": 1753
+        "width": 1681,
+        "height": 1081
       }
     ]
   },
@@ -207,7 +207,7 @@
       {
         "id": "resin-01",
         "alt": "A slender clear resin piece with leaves, flowers and gold flakes",
-        "width": 734,
+        "width": 324,
         "height": 2400
       }
     ]
@@ -220,8 +220,8 @@
       {
         "id": "oil-01",
         "alt": "An orange with green leaves painted on wood",
-        "width": 711,
-        "height": 695
+        "width": 593,
+        "height": 599
       }
     ]
   }

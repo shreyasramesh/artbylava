@@ -96,7 +96,7 @@ test("touch navigation, search and mobile bookmarks", async ({ browser, baseURL 
   await page.close();
 });
 
-test("dragging moves the gallery without triggering a close-up", async ({ page }) => {
+test("dragging right walks back and moves paintings left without zooming", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator("h1")).toHaveText("Gouache");
   const item = page.locator(".wall:not(.inner) [aria-label='Look closer — Gouache 03']");
@@ -106,5 +106,67 @@ test("dragging moves the gallery without triggering a close-up", async ({ page }
   await page.mouse.move(860, 430, {steps: 8});
   await page.mouse.up();
   await expect(page.locator(".looking")).toHaveCount(0);
-  await expect.poll(async () => (await item.boundingBox())?.x).toBeGreaterThan(before!.x);
+  await expect.poll(async () => (await item.boundingBox())?.x).toBeLessThan(before!.x);
+});
+
+test("wheel steps are bounded, combine both axes and exit a close-up", async ({page}) => {
+  await page.goto("/");
+  const item = page.locator(".wall:not(.inner) [aria-label='Look closer — Gouache 03']");
+  const before = (await item.boundingBox())!.x;
+  await page.mouse.move(720,420);
+  await page.mouse.wheel(0,1200);
+  await expect.poll(async () => (await item.boundingBox())?.x).toBeGreaterThan(before+40);
+  expect((await item.boundingBox())!.x).toBeLessThan(before+100);
+  await page.mouse.wheel(-60,-60);
+  await expect.poll(async () => (await item.boundingBox())?.x).toBeCloseTo(before,0);
+  await page.mouse.click(720,420);
+  await expect(page.locator(".looking")).toBeVisible();
+  await page.mouse.wheel(0,90);
+  await expect(page.locator(".looking")).toHaveCount(0);
+  await expect(page.locator("body")).toHaveJSProperty("scrollTop",0);
+});
+
+test("mobile vertical swipes advance the gallery, horizontal swipes reverse it", async ({browser,baseURL}) => {
+  const page = await browser.newPage({baseURL,isMobile:true,hasTouch:true,
+    viewport:{width:390,height:844},reducedMotion:"reduce"});
+  await page.goto("/");
+  const item = page.locator(".wall:not(.inner) [aria-label='Look closer — Gouache 03']");
+  const initial = (await item.boundingBox())!.x;
+  const client = await page.context().newCDPSession(page);
+  async function swipe(dx:number,dy:number) {
+    for (let step=0;step<=6;step++) {
+      await client.send("Input.dispatchTouchEvent",{type:step?"touchMove":"touchStart",
+        touchPoints:[{x:195+dx*step/6,y:406+dy*step/6}]});
+    }
+    // A held release measures just the drag, without the flick impulse.
+    await page.waitForTimeout(120);
+    await client.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
+  }
+  await swipe(0,-90);
+  await expect.poll(async () => (await item.boundingBox())?.x).toBeGreaterThan(initial+70);
+  await swipe(90,0);
+  await expect.poll(async () => (await item.boundingBox())?.x).toBeCloseTo(initial,0);
+  await expect(page.locator(".looking")).toHaveCount(0);
+  await page.close();
+});
+
+test("collection covers and all detail images use the extracted artwork", async ({page}) => {
+  await page.goto("/collections?view=list");
+  const covers = await page.locator(".cover img").evaluateAll(images => images.map(img => img.getAttribute("src")));
+  expect(covers.length).toBeGreaterThanOrEqual(catalog.length);
+  for (const url of covers) expect(url).toContain("-preview.webp");
+  for (const group of catalog) {
+    for (const work of group.works) {
+      const [width,height,alpha] = await page.evaluate(async (id) => {
+        const img = new Image();
+        img.src = "/art/"+id+".webp?v=2";
+        await img.decode();
+        const ctx = document.createElement("canvas").getContext("2d")!;
+        ctx.drawImage(img,0,0);
+        return [img.naturalWidth,img.naturalHeight,ctx.getImageData(0,0,1,1).data[3]];
+      }, work.id);
+      expect([width,height]).toEqual([work.width,work.height]);
+      if (["mixed-media-01","gouache-06","whimsical-minis-02","whimsical-minis-03"].includes(work.id)) expect(alpha).toBe(0);
+    }
+  }
 });

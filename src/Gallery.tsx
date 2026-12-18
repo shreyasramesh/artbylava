@@ -115,7 +115,7 @@ export function Gallery() {
     </div>;
   }
 
-  return <div className={"gallery fullscreen" + (zoomed ? " looking" : "")} aria-label="Art gallery">
+  return <div className={"gallery fullscreen" + (initial ? " arriving" : "") + (zoomed ? " looking" : "")} aria-label="Art gallery">
     <div className="walk" {...pan} onClick={() => go(target)}
       onMouseMove={e => {
         if (cursor.current) cursor.current.style.transform = "translate(" + (e.clientX + 16) + "px," + (e.clientY + 16) + "px)";

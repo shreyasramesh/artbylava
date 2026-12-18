@@ -158,3 +158,12 @@
 @media (max-height: 600px) {
   .looking .label { opacity: 0; }
 }
+[data-theme=dark] .looking { color: var(--ink); --floor: #ccc9c4; }
+@media (prefers-reduced-motion: no-preference) {
+  #root:has(.arriving) .topbar,
+  .index:has(.arriving) .view-switch,
+  .arriving :is(.gallery-caption, .gallery-arrows, .walk-hint) {
+    animation: appear .45s .7s both;
+  }
+  @keyframes appear { from { opacity: 0; } to { opacity: 1; } }
+}

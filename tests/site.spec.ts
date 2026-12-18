@@ -95,3 +95,16 @@ test("touch navigation, search and mobile bookmarks", async ({ browser, baseURL 
   await expect(page.locator(".saved-grid h2")).toHaveText("Old Town, Prague at dusk");
   await page.close();
 });
+
+test("dragging moves the gallery without triggering a close-up", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator("h1")).toHaveText("Gouache");
+  const item = page.locator(".wall:not(.inner) [aria-label='Look closer — Gouache 03']");
+  const before = await item.boundingBox();
+  await page.mouse.move(720, 430);
+  await page.mouse.down();
+  await page.mouse.move(860, 430, {steps: 8});
+  await page.mouse.up();
+  await expect(page.locator(".looking")).toHaveCount(0);
+  await expect.poll(async () => (await item.boundingBox())?.x).toBeGreaterThan(before!.x);
+});

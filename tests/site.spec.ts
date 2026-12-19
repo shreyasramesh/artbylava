@@ -65,7 +65,7 @@ test("all collections can be visited from the gallery and the hanging line", asy
   await expect(page.locator(".row")).toHaveCount(3);
 });
 
-test("search by description, use the keyboard, and retain theme", async ({ page }) => {
+test("search by description and use the keyboard", async ({ page }) => {
   await page.goto("/");
   await page.locator("h1").waitFor();
   await page.keyboard.press("Control+k");
@@ -74,17 +74,38 @@ test("search by description, use the keyboard, and retain theme", async ({ page 
   await input.fill("clay");
   await input.press("Enter");
   await expect(page).toHaveURL(/work\/mixed-media-01/);
-  await page.getByRole("button", { name: "Switch to dark mode" }).click();
-  await page.reload();
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   await page.getByText("Info", {exact:true}).click();
   await expect(page.locator(".bio")).toContainText("lava281995@gmail.com");
+});
+
+test("start in dark mode even on light devices and remember a visitor's choice", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.goto("/");
+  const root = page.locator("html");
+  await expect(root).toHaveAttribute("data-theme", "dark");
+  await page.getByRole("button", { name: "Switch to light mode" }).click();
+  await page.reload();
+  await expect(root).toHaveAttribute("data-theme", "light");
+  await page.getByRole("button", { name: "Switch to dark mode" }).click();
+  await page.reload();
+  await expect(root).toHaveAttribute("data-theme", "dark");
+});
+
+test("direct visits stay dark when browser storage is unavailable", async ({page}) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, "localStorage", { get() { throw new Error("Storage blocked"); } });
+  });
+  await page.goto("/work/gouache-03");
+  await expect(page.locator(".hero-art .picture-light")).toBeVisible();
+  await page.getByRole("button", { name: "Switch to light mode" }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
 });
 
 test("touch navigation, search and mobile bookmarks", async ({ browser, baseURL }) => {
   const page = await browser.newPage({baseURL, isMobile:true, hasTouch:true,
     viewport:{width:390,height:844}, reducedMotion:"reduce"});
   await page.goto("/");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   await page.getByRole("button", {name:"Open menu"}).tap();
   await page.getByRole("link", {name:"Collections", exact:true}).tap();
   await page.getByRole("button", {name:"Search",exact:true}).tap();
@@ -319,10 +340,8 @@ test.describe("gallery audio", () => {
 test("picture lights follow the theme and stay clear of gallery controls", async ({page}) => {
   await page.goto("/");
   const lamps = page.locator(".painting .picture-light");
-  await expect(lamps.first()).toBeHidden();
-  await page.getByRole("button", {name:"Switch to dark mode"}).click();
-  await expect(lamps).toHaveCount(await page.locator(".painting img").count());
   await expect(lamps.first()).toBeVisible();
+  await expect(lamps).toHaveCount(await page.locator(".painting img").count());
   await page.mouse.click(720,420);
   const selected = page.locator(".painting[aria-label^='Open artwork']");
   await expect(selected).toHaveCount(1);

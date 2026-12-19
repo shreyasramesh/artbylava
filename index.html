@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
@@ -11,7 +11,7 @@
     <title>ArtByLava — Lavanya’s gallery</title>
     <script>
       try {
-        document.documentElement.dataset.theme = localStorage.getItem('lava-theme') || 'light'
+        if (localStorage.getItem('lava-theme') === 'light') document.documentElement.dataset.theme = 'light'
       } catch {}
     </script>
   </head>

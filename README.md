@@ -38,11 +38,13 @@ Gouache 02–07, San Francisco in Watercolor 03 and Whimsical Minis 05 have loca
 
 The front page projects wall and painting positions with [projection.ts](src/projection.ts). Move the mouse toward a side arrow to walk faster and back to the center to stop. Clicking a side arrow or pressing the left or right key moves one step. The lower arrows change collections. Touch devices use swipes. Reduced motion disables hover steering and keeps single steps available.
 
-## Footsteps
+## Lighting and audio
+
+In dark mode, [LitArt](src/PictureLight.tsx) adds a brass picture light and a soft wash masked to the image. The lighting moves in the same plane as each work. The full-screen viewer always displays the original image without lighting effects.
 
 The gallery plays six individual heel strikes from [Vrymaa’s recording of footsteps in a tiled lobby](https://freesound.org/people/Vrymaa/sounds/753288/) ([CC0](https://creativecommons.org/publicdomain/zero/1.0/)). The clips were trimmed, equalized, level matched and given a short room reverb. [footsteps.wav](public/footsteps.wav) contains six consecutive 0.75-second mono clips at 24 kHz.
 
-[footsteps.ts](src/footsteps.ts) varies the playback speed, gain and stereo position. One button step plays one clip. Continuous walking uses distance traveled, with a limit of two footfalls per second. Browsers may require a click, tap or keypress to start audio. The sound control remembers mute in local storage.
+[Sound.tsx](src/Sound.tsx) varies the playback speed, gain and stereo position. One button step plays one clip. Continuous walking uses distance traveled, with a limit of two footfalls per second. The original stereo cue in [zoom.wav](public/zoom.wav) combines a filtered air sweep with soft, layered tones. It plays when approaching, opening or enlarging an artwork. Browsers may require a click, tap or keypress to start audio. The shared sound control remembers mute in local storage.
 
 ## Deployment
 

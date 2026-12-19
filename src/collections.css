@@ -18,6 +18,8 @@
 .paper { display: block; transform-origin: 50% -20px; animation: sway 5s ease-in-out infinite alternate; pointer-events: none; }
 .clip { position: absolute; width: 5px; bottom: 100%; left: calc(50% - 2.5px); background: var(--ink); }
 .paper img { width: 100%; }
+[data-theme=dark] .paper .lit-art { font-size: clamp(7px,1.15vh,12px); --stand-off: 1.7em; --spill: 6em; }
+[data-theme=dark] .clip { opacity: 0; }
 @keyframes sway { from { transform: rotate(-1.1deg); } to { transform: rotate(1.1deg); } }
 .line-title { position: absolute; bottom: 7.8%; left: var(--pad); max-width: min(56%, 28em); }
 .line-title a { display: block; animation: rise .3s ease both; }
@@ -46,8 +48,11 @@
 .row { border-top: 1px solid var(--line); position: relative; }
 section:last-child .row:last-child, .index section .row:last-child { border-bottom: 1px solid var(--line); }
 .row > a { display: flex; align-items: center; gap: 40px; padding: 24px 5px; font-size: 19px; }
-.row a > img, .cover { display: block; width: 38%; flex: none; height: auto; max-height: 480px; object-fit: contain; position: relative; }
-.cover img { width: 100%; height: auto; max-height: inherit; object-fit: contain; transition: opacity .5s ease; }
+.row-picture { display: block; width: 38%; flex: none; --max-height: 480px; }
+.row-picture .lit-art { max-width: calc(var(--max-height) * var(--art-ratio)); margin-inline: auto; }
+.row-picture img { width: 100%; height: auto; object-fit: contain; transition: opacity .5s ease; }
+[data-theme=dark] .row-picture { padding-top: 30px; }
+[data-theme=dark] .row-picture .lit-art { font-size: 8px; --spill: 2em; --stand-off: 2em; }
 .cover img + img { position: absolute; inset: 0; height: 100%; opacity: 0; background: var(--paper); }
 .row a:hover .cover img + img { opacity: 1; }
 .row small { display: block; margin-top: 8px; color: var(--muted); }
@@ -82,9 +87,9 @@ section:last-child .row:last-child, .index section .row:last-child { border-bott
   .line-count { bottom: 5.5%; gap: 4px; }
   .line-count button { height: 28px; width: 26px; }
   .row > a { gap: 16px; padding: 20px 3px; line-height: 1.12; font-size: 17px; }
-  .row a > img, .cover { width: 51%; max-height: 55vh; }
+  .row-picture { width: 51%; --max-height: 55vh; }
   .row a > span:not(.cover) { overflow-wrap: anywhere; }
-  .row:has(.icon) a > span { padding-right: 20px; }
+  .row:has(.icon) a > span:not(.row-picture) { padding-right: 20px; }
   .row-go { display: none; }
   .section-head { flex-wrap: wrap; gap: 6px; }
   .section-head h2 { width: 100%; }

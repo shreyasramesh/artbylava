@@ -1,0 +1,73 @@
+.lit-art { display: block; position: relative; pointer-events: none; }
+.picture-light { display: none; }
+
+/* Size the fixture in the painting's own plane so it follows the wall in perspective. */
+[data-theme=dark] .lit-art {
+  --stand-off: 2.8em;
+  --spill: 11em;
+  font-size: 16px;
+  isolation: isolate;
+}
+[data-theme=dark] .picture-light {
+  display: block;
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + var(--stand-off));
+  transform: translateX(-50%);
+  width: clamp(5em, 61%, 20em);
+  height: 1em;
+  z-index: 1;
+}
+/* Round rosette, short stem and a rolled brass shade with a recessed diffuser. */
+.picture-light::before, .picture-light::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+}
+.picture-light::before {
+  width: 1.95em;
+  height: 2.5em;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: 0;
+  background:
+    linear-gradient(90deg,#644024,#f7d497 45%,#8e5924 83%,#452704) center bottom / .32em 65% no-repeat,
+    radial-gradient(circle at 50% 39%,#614225 14%,#dcad65 17%,#a57340 20%,#47301b 40%,#c89552 47%,#543d24 49%,transparent 51%);
+  filter: drop-shadow(0 .25em .24em #0007);
+}
+.picture-light::after {
+  inset: 0;
+  border-radius: .32em .32em .2em .2em;
+  background:
+    linear-gradient(90deg, #714618, #f4d49d 1.2%, #9c6531 2%, transparent 4% 96%, #deb370 98%, #734b25),
+    linear-gradient(#896234, #ffebbb 17%, #d3a064 33%, #88521d 62%, #513214 74%, #ffdc8b 82%, #fffcee 95%);
+  box-shadow: 0 -.08em .2em #21150999, 0 .18em .48em #ffde9c, 0 .4em 1.4em #ffc473ba;
+}
+
+/* Light falling on the wall behind the work, then a soft highlight on its face. */
+[data-theme=dark] .lit-art::before, [data-theme=dark] .lit-art::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+}
+[data-theme=dark] .lit-art::before {
+  z-index: -1;
+  top: calc(-1 * var(--stand-off) - .8em);
+  left: calc(-1 * var(--spill));
+  right: calc(-1 * var(--spill));
+  height: calc(100% + var(--stand-off) + var(--spill));
+  background:
+    radial-gradient(ellipse 30% 24% at 50% 0%, #fff2cbe6, #ffda9166 52%, transparent 100%),
+    radial-gradient(ellipse 50% 100% at 50% 0%, #ffd89aab, #ffce8254 49%, #ffce8214 76%, transparent);
+  mask-image: conic-gradient(from 90deg at 50% -4em, transparent, black 16% 34%, transparent 50%),
+    linear-gradient(transparent, black 1.65em);
+  mask-composite: intersect;
+}
+[data-theme=dark] .lit-art img {
+  filter: drop-shadow(0 .32em .24em #140b056b) drop-shadow(0 .65em .85em #09070557);
+}
+[data-theme=dark] .lit-art::after {
+  inset: 0;
+  background: radial-gradient(ellipse 72% 56% at 50% -12%, #fff1c820, transparent);
+  mask: var(--art-mask) center / contain no-repeat;
+}

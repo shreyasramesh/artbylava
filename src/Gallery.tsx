@@ -3,7 +3,9 @@ import { Link, useNavigate } from "react-router-dom";
 import { art, byId, collections, collectionPath, mod, workPath } from "./data";
 import type { Collection, Work } from "./data";
 import { reducedMotion, useKeys, usePan, useSize } from "./motion";
-import { useFootsteps } from "./footsteps";
+import { SoundToggle, useSound } from "./Sound";
+import type { Player } from "./Sound";
+import { LitArt } from "./PictureLight";
 import { blend, camera, closeUp, spacing, stroll, units } from "./projection";
 import type { Focus } from "./projection";
 import "./gallery.css";
@@ -39,12 +41,12 @@ const Painting = memo(function Painting({ item, close }: { item: Panel; close: b
     {collection.name}<small>{collection.works.length} {collection.works.length === 1 ? "work" : "works"}</small>
   </span>;
   return <>
-    <img src={art(work, close ? "full" : "preview")} alt={work.alt} draggable="false" />
+    <LitArt src={art(work, close ? "full" : "preview")} alt={work.alt} draggable="false" />
     <span className="label">Lavanya<i>{work.title}</i><small>{collection.name}</small></span>
   </>;
 });
 
-function useTour(sound: ReturnType<typeof useFootsteps>["player"]) {
+function useTour(sound: Player, width: number, height: number) {
   const [quiet, setQuiet] = useState(reducedMotion);
   const [arriving, setArriving] = useState(firstVisit && !quiet);
   const motion = useRef({
@@ -109,7 +111,7 @@ function useTour(sound: ReturnType<typeof useFootsteps>["player"]) {
         if (distance > 0.08 * dt) sound.travel(distance);
       }
       if (arriving && t >= 0.8) setArriving(false);
-      const pose = focus ? closeUp(focus) : stroll(m.angle);
+      const pose = focus ? closeUp(focus, at(focus.step)[focus.inner ? "inner" : "outer"]!, width, height) : stroll(m.angle);
       const speed = m.braking ? 26 : m.steering ? 14 : 1 + 1.9*t*t;
       m.idle = quiet || (!m.steering && t === 1 && Math.abs(m.target - m.angle) < .00001 &&
         pose.eye.every((n,i) => Math.abs(n - m.pose.eye[i]) < .0001 && Math.abs(pose.aim[i] - m.pose.aim[i]) < .0001));
@@ -119,7 +121,7 @@ function useTour(sound: ReturnType<typeof useFootsteps>["player"]) {
     };
     tick(prior);
     return () => cancelAnimationFrame(request);
-  }, [quiet, focus, revision, arriving, direction, sound]);
+  }, [quiet, focus, revision, arriving, direction, sound, width, height]);
 
   function move(delta: number, input: "step" | "pan" | "skip" = "step") {
     const m = motion.current;
@@ -151,8 +153,8 @@ function useTour(sound: ReturnType<typeof useFootsteps>["player"]) {
 export function Gallery() {
   const navigate = useNavigate();
   const { width, height } = useSize();
-  const sound = useFootsteps();
-  const { frame, focus, setFocus, arriving, move, jump, direction, steer, quiet } = useTour(sound.player);
+  const { player } = useSound();
+  const { frame, focus, setFocus, arriving, move, jump, direction, steer, quiet } = useTour(player, width, height);
   const [tip, setTip] = useState("");
   const cursor = useRef<HTMLSpanElement>(null);
   const scene = camera(width, height, frame.pose);
@@ -166,6 +168,7 @@ export function Gallery() {
       navigate(item.work ? workPath(item.work) : collectionPath(item.collection));
       return;
     }
+    if (item.work) void player.zoom();
     move(0);
     setFocus({ step, inner, plaque: !item.work });
     setTip(item.work ? "Open artwork" : "Open collection");
@@ -238,17 +241,7 @@ export function Gallery() {
       )}
       <span ref={cursor} className="tip micro" hidden={!tip || !!direction} aria-hidden="true">{tip}</span>
     </div>
-    {typeof AudioContext !== "undefined" && !arriving &&
-      <button type="button" className="sound-toggle micro" aria-label="Footstep sounds"
-        aria-pressed={sound.ready} title={sound.ready ? "Mute footsteps" : "Enable footsteps"}
-        onClick={sound.toggle}>
-        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-          strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <path d="M3 9h4l5-4v14l-5-4H3z"/>
-          <path d={sound.ready ? "M16 9a5 5 0 0 1 0 6M19 6a9 9 0 0 1 0 12" : "m16 10 5 5m0-5-5 5"}/>
-        </svg>
-        {sound.ready ? "Sound on" : sound.muted ? "Sound off" : "Enable sound"}
-      </button>}
+    {!arriving && <SoundToggle />}
     <div className="gallery-caption" aria-live="polite">
       <p className="micro">You are walking past</p>
       <h1 key={collection.id}>{collection.name}</h1>

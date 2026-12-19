@@ -223,7 +223,7 @@ test("side arrow clicks take one step with reduced motion and close-ups block st
   await expect(page.locator(".walk")).toHaveAttribute("data-direction","0");
 });
 
-test.describe("gallery footsteps", () => {
+test.describe("gallery audio", () => {
   // Observe the real Web Audio graph without replacing decoding or playback.
   test.beforeEach(async ({page}) => {
     await page.addInitScript(() => {
@@ -233,21 +233,24 @@ test.describe("gallery footsteps", () => {
         if (this.context.state === "running" && this.buffer) {
           const frames = this.buffer.getChannelData(0);
           const sample = Math.round((offset ?? 0) * this.buffer.sampleRate);
-          const audible = frames.subarray(sample, sample + 5000).some(value => Math.abs(value) > .01);
-          if (audible) document.body.dataset.steps = (document.body.dataset.steps ?? "") + offset + ",";
+          const audible = frames.subarray(sample, sample + 12000).some(value => Math.abs(value) > .01);
+          const data = document.body.dataset;
+          if (audible && this.buffer.numberOfChannels === 2) data.zooms = String(Number(data.zooms ?? 0) + 1);
+          else if (audible) data.steps = (data.steps ?? "") + offset + ",";
         }
       };
     });
   });
 
-  test("one sound per step, silent close-ups and collection skips, persistent mute", async ({page}) => {
+  test("one sound per step, silent collection skips, persistent mute", async ({page}) => {
     await page.goto("/");
-    const sound = page.getByRole("button", {name:"Footstep sounds"});
+    const sound = page.getByRole("button", {name:"Gallery sounds"});
     const body = page.locator("body");
     await page.locator(".sound-toggle").click();
     await expect(sound).toHaveAttribute("aria-pressed","true");
     await page.mouse.click(720,420);
     await expect(page.locator(".looking")).toBeVisible();
+    await expect(body).toHaveAttribute("data-zooms","1");
     await page.keyboard.press("Escape");
     await page.getByRole("button", {name:"Next collection"}).click();
     await page.getByRole("button", {name:"Walk left"}).click();
@@ -259,6 +262,10 @@ test.describe("gallery footsteps", () => {
     await expect(sound).toHaveText("Sound off");
     await page.reload();
     await expect(sound).toHaveText("Sound off");
+    await page.mouse.click(720,420);
+    await expect(page.locator(".looking")).toBeVisible();
+    await expect(body).not.toHaveAttribute("data-zooms",/.+/);
+    await page.keyboard.press("Escape");
     await page.getByRole("button", {name:"Walk right"}).click();
     await page.waitForTimeout(300);
     await expect(body).not.toHaveAttribute("data-steps",/.+/);
@@ -267,6 +274,30 @@ test.describe("gallery footsteps", () => {
     await page.mouse.move(725,420);
     await page.mouse.wheel(0,120);
     await expect(body).toHaveAttribute("data-steps","0,");
+  });
+
+  test("zoom cues follow the artwork into detail and full screen, without sounding on zoom out", async ({page}) => {
+    await page.goto("/");
+    const body = page.locator("body");
+    await page.mouse.click(720,420);
+    await expect(body).toHaveAttribute("data-zooms","1");
+    await page.waitForTimeout(650);
+    await page.mouse.click(720,420);
+    await expect(page).toHaveURL(/work\/gouache-03/);
+    await expect(body).toHaveAttribute("data-zooms","2");
+    await page.waitForTimeout(650);
+    await page.locator(".hero-art").click();
+    await expect(body).toHaveAttribute("data-zooms","3");
+    await page.waitForTimeout(650);
+    await page.getByRole("button", {name:"Zoom in"}).click();
+    await expect(body).toHaveAttribute("data-zooms","4");
+    await page.waitForTimeout(650);
+    await page.getByRole("button", {name:"Zoom out"}).click();
+    await page.keyboard.press("Escape");
+    await page.getByRole("button", {name:"Gallery sounds"}).click();
+    await page.locator(".hero-art").click();
+    await expect(body).toHaveAttribute("data-zooms","4");
+    await expect(body).not.toHaveAttribute("data-steps",/.+/);
   });
 
   test("walking activates audio, repeats at the edge and stops at the center", async ({page}) => {
@@ -283,4 +314,37 @@ test.describe("gallery footsteps", () => {
     await page.waitForTimeout(850);
     expect(await body.getAttribute("data-steps")).toBe(paused);
   });
+});
+
+test("picture lights follow the theme and stay clear of gallery controls", async ({page}) => {
+  await page.goto("/");
+  const lamps = page.locator(".painting .picture-light");
+  await expect(lamps.first()).toBeHidden();
+  await page.getByRole("button", {name:"Switch to dark mode"}).click();
+  await expect(lamps).toHaveCount(await page.locator(".painting img").count());
+  await expect(lamps.first()).toBeVisible();
+  await page.mouse.click(720,420);
+  const selected = page.locator(".painting[aria-label^='Open artwork']");
+  await expect(selected).toHaveCount(1);
+  for (const [width,height] of [[1440,900],[390,844],[320,568],[844,390]]) {
+    await page.setViewportSize({width,height});
+    await expect(page.locator(".floor")).toHaveAttribute("width",String(width));
+    const lamp = (await selected.locator(".picture-light").boundingBox())!;
+    const picture = (await selected.locator("img").boundingBox())!;
+    const caption = (await page.locator(".gallery-caption").boundingBox())!;
+    expect(lamp.y).toBeGreaterThan(67);
+    expect(lamp.y + lamp.height).toBeLessThan(picture.y);
+    expect(picture.y + picture.height).toBeLessThan(caption.y);
+    expect(lamp.x + lamp.width/2).toBeCloseTo(picture.x + picture.width/2,0);
+  }
+  await page.goto("/collections/gouache");
+  await expect(page.locator(".sheet .picture-light").first()).toBeVisible();
+  await page.goto("/work/gouache-06");
+  await expect(page.locator(".hero-art .picture-light")).toBeVisible();
+  await page.locator(".hero-art").click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await expect(page.locator("dialog .picture-light")).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", {name:"Switch to light mode"}).click();
+  await expect(page.locator(".hero-art .picture-light")).toBeHidden();
 });

@@ -6,6 +6,7 @@ import "@fontsource-variable/newsreader";
 import "./style.css";
 import { Header, SavedContext, Switch } from "./Controls";
 import { Gallery } from "./Gallery";
+import { SoundProvider } from "./Sound";
 import { collections, email, byId } from "./data";
 import { Clothesline, List } from "./Collections";
 import { Detail, Info, Saved, Missing } from "./Pages";
@@ -66,4 +67,4 @@ function App() {
 }
 
 history.scrollRestoration = "manual";
-createRoot(document.getElementById("root")!).render(<BrowserRouter><App/></BrowserRouter>);
+createRoot(document.getElementById("root")!).render(<BrowserRouter><SoundProvider><App/></SoundProvider></BrowserRouter>);

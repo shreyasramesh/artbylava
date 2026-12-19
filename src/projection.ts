@@ -1,7 +1,7 @@
 // Geometry is measured in gallery units. The camera walks along a circle in
 // the XZ plane. Each painting is tangent to one of the two concentric walls.
 type Vec = [number, number, number];
-export type Pose = { eye: Vec; aim: Vec };
+export type Pose = { eye: Vec; aim: Vec; zoom?: number };
 export type Focus = { step: number; inner: boolean; plaque: boolean };
 export const spacing = 2.5 / 12;
 export const units = 300;
@@ -25,23 +25,39 @@ export function stroll(angle: number, entrance = false): Pose {
   };
 }
 
-export function closeUp({ step, inner, plaque }: Focus): Pose {
+const focalLength = (height: number) => height / (2 * Math.tan(31 * PI / 180));
+
+export function closeUp({ step, inner, plaque }: Focus, panel: {width: number; height: number}, width: number, height: number): Pose {
   const a = angleAt(step, inner);
   const r = surface(inner);
-  const height = plaque ? 1.55 : 1.6;
+  // Keep the picture level and fit the lamp, art and wall label between the
+  // controls. Change the lens for wide work so the eye stays inside the aisle.
+  const narrow = width <= 820;
+  const compact = height <= 540;
+  const top = narrow ? 121 : 82;
+  const bottom = compact ? 86 : narrow ? 234 : 188;
+  const lamp = plaque ? 0 : .31;
+  const label = plaque || narrow || height <= 600 ? 0 : .34;
+  const available = Math.max(height * .33, height - top - bottom);
+  const standard = focalLength(height) / 2.2;
+  const scale = Math.min(standard, width * .83 / panel.width, available / (panel.height + lamp + label));
+  const center = top + available / 2 + (lamp - label) * scale / 2;
+  const y = (plaque ? 1.55 : 1.6) + (center - height / 2) / scale;
   return {
-    eye: polar(r + (inner ? 2.2 : -2.2), a, height),
-    aim: polar(r, a, height - 0.3)
+    eye: polar(r + (inner ? 2.2 : -2.2), a, y),
+    aim: polar(r, a, y),
+    zoom: scale / standard
   };
 }
 
 export function blend(from: Pose, to: Pose, amount: number): Pose {
   const lerp = (a: Vec, b: Vec) => a.map((v,i) => v + (b[i]-v) * amount) as Vec;
-  return { eye: lerp(from.eye, to.eye), aim: lerp(from.aim, to.aim) };
+  return { eye: lerp(from.eye, to.eye), aim: lerp(from.aim, to.aim),
+    zoom: (from.zoom ?? 1) * (1 - amount) + (to.zoom ?? 1) * amount };
 }
 
-export function camera(width: number, height: number, { eye, aim }: Pose) {
-  const f = height / (2 * Math.tan(31 * PI / 180));
+export function camera(width: number, height: number, { eye, aim, zoom = 1 }: Pose) {
+  const f = focalLength(height) * zoom;
   const forward = unit(minus(aim, eye));
   const right = unit([-forward[2], 0, forward[0]]);
   const down: Vec = [forward[1]*right[2], -hypot(forward[0], forward[2]), -forward[1]*right[0]];

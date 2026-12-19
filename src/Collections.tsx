@@ -4,6 +4,7 @@ import { art, byId, collections, collectionPath, cover, coverWork, mod, number, 
 import type { Collection } from "./data";
 import { useEase, useKeys, usePan, useSize } from "./motion";
 import { Save } from "./Controls";
+import { LitArt } from "./PictureLight";
 import "./collections.css";
 
 function count(c: Collection) {
@@ -87,7 +88,7 @@ export function Clothesline({ collection }: { collection?: Collection }) {
           transform: "translateX(-50%) rotate(" + angle + "deg)" }}>
         <span className="paper" style={{ animationDelay: -(index * 1.27) + "s" }}>
           <span className="clip" style={{ height: pin }} />
-          <img alt={item.alt} src={item.image} draggable="false" style={{ height: sheetWidth / item.ratio }} />
+          <LitArt alt={item.alt} src={item.image} draggable="false" style={{ height: sheetWidth / item.ratio }} />
         </span>
       </button>);
     }
@@ -137,7 +138,9 @@ export function List({ home, collection }: { home: boolean; collection?: Collect
         const work = byId.get(item.id)!;
         return <div className="row" key={item.id}>
           <Link to={workPath(work)}>
-            <img alt={work.alt} src={art(work)} width={work.width} height={work.height} loading="lazy"/>
+            <span className="row-picture">
+              <LitArt alt={work.alt} src={art(work)} width={work.width} height={work.height} loading="lazy"/>
+            </span>
             <span>{work.title}{home && <small className="micro">{group.name}</small>}</span>
             <span className="row-go">→</span>
           </Link>
@@ -145,9 +148,10 @@ export function List({ home, collection }: { home: boolean; collection?: Collect
         </div>;
       }) : <div className="row">
         <Link to={collectionPath(group)}>
-          <span className="cover">
-            <img alt="" src={cover(group)} width={coverWork(group).width} height={coverWork(group).height} loading="lazy"/>
-            {group.id === "gouache" && <img alt="" src={art(group.works[1])} loading="lazy"/>}
+          <span className="row-picture cover">
+            <LitArt alt="" src={cover(group)} width={coverWork(group).width} height={coverWork(group).height} loading="lazy">
+              {group.id === "gouache" && <img alt="" src={art(group.works[1])} loading="lazy"/>}
+            </LitArt>
           </span>
           <span>{group.name}<small className="micro">{count(group)}</small></span>
           <span className="row-go">→</span>

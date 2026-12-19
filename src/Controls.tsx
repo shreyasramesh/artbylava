@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
 import { art, collections, collectionPath, cover, email, works, workPath } from "./data";
 import type { Work } from "./data";
+import { SoundToggle } from "./Sound";
 
 export const SavedContext = createContext<{ ids: string[]; toggle: (id: string) => void }>({ ids: [], toggle: () => {} });
 
@@ -147,6 +148,7 @@ export function Header() {
           onChange={e => { setQuery(e.target.value); setSelected(e.target.value.trim() ? 0 : -1); if (results.current) results.current.scrollTop = 0; }}/>
         {searching ? <button aria-label="Close search" className="icon" onClick={close}><Icon name="close"/></button> : <kbd>⌘K</kbd>}
       </div>
+      {(location.pathname !== "/" || new URLSearchParams(location.search).get("view") === "list") && <SoundToggle compact />}
       <button className="icon" aria-label={"Switch to " + (dark ? "light" : "dark") + " mode"} onClick={theme}><Icon name={dark ? "moon" : "sun"} /></button>
       <Link className="saved-link" to="/saved" aria-label={"Saved works (" + ids.length + ")"}><Icon name="save" filled={!!ids.length} /><span>({ids.length})</span></Link>
       <button className="icon mobile-only" onClick={() => menu ? close() : setOverlay("menu")} aria-expanded={menu} aria-label={menu ? "Close menu" : "Open menu"}>

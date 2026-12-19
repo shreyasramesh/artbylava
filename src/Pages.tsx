@@ -4,16 +4,22 @@ import { art, byId, collectionPath, email, mod, number, works, workPath } from "
 import type { Work } from "./data";
 import { Icon, Save, SavedContext } from "./Controls";
 import { useKeys } from "./motion";
+import { LitArt } from "./PictureLight";
+import { useSound } from "./Sound";
 import "./pages.css";
 
 function Lightbox({ work, dismiss }: { work: Work; dismiss: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [enlarged, setEnlarged] = useState(false);
+  const { player } = useSound();
   useEffect(() => { ref.current?.showModal(); }, []);
   return <dialog ref={ref} className="lightbox" aria-label={work.title} onClose={dismiss}
     onClick={e => { if (e.target === ref.current) ref.current.close(); }}>
     <button className="round" onClick={() => ref.current?.close()} aria-label="Close image"><Icon name="close"/></button>
-    <button className={"zoom-image" + (enlarged ? " enlarged" : "")} onClick={() => setEnlarged(!enlarged)}
+    <button className={"zoom-image" + (enlarged ? " enlarged" : "")} onClick={() => {
+      if (!enlarged) void player.zoom();
+      setEnlarged(!enlarged);
+    }}
       aria-label={enlarged ? "Zoom out" : "Zoom in"}>
       <img alt={work.alt} src={art(work, "full")} />
     </button>
@@ -24,6 +30,11 @@ export function Detail() {
   const { id } = useParams();
   const work = byId.get(id ?? "");
   const [show, setShow] = useState(false);
+  const { player } = useSound();
+  function openImage() {
+    void player.zoom();
+    setShow(true);
+  }
   const navigate = useNavigate();
   const index = works.findIndex(item => item.id === id);
   const prev = works[mod(index - 1, works.length)];
@@ -40,12 +51,12 @@ export function Detail() {
     + "&body=" + encodeURIComponent("Hi Lavanya,\n\nI’m interested in this work from " + collection.name + ".\n" + window.location.href + "\n\n");
   return <article className="detail" key={id}>
     <figure>
-      <button className="hero-art" onClick={() => setShow(true)} aria-label="View full image">
-        <img src={art(work, "full")} alt={work.alt} width={work.width} height={work.height}/>
+      <button className="hero-art" onClick={openImage} aria-label="View full image">
+        <LitArt src={art(work, "full")} alt={work.alt} width={work.width} height={work.height}/>
       </button>
       <figcaption>
         <span>{local + 1}/{collection.works.length}</span>
-        <button className="expand" onClick={() => setShow(true)}><Icon name="expand"/> View full image</button>
+        <button className="expand" onClick={openImage}><Icon name="expand"/> View full image</button>
         <Save work={work} />
       </figcaption>
     </figure>
@@ -74,7 +85,9 @@ export function Saved() {
         const work = byId.get(id)!;
         return <section key={id}>
           <Link to={workPath(work)}>
-            <img src={art(work)} alt={work.alt}/>
+            <span className="saved-picture">
+              <LitArt src={art(work)} alt={work.alt} width={work.width} height={work.height}/>
+            </span>
             <h2>{work.title}</h2>
             <p className="micro">{work.collection.name}</p>
           </Link>

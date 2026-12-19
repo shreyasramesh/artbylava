@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import catalog from "../src/catalog.json" with { type: "json" };
+import { art } from "../src/data";
 
 test("every catalog entry has local images and a working detail link", async ({ page, request }) => {
   await page.goto("/?view=list");
@@ -130,6 +131,7 @@ test("mobile vertical swipes advance the gallery, horizontal swipes reverse it",
   const page = await browser.newPage({baseURL,isMobile:true,hasTouch:true,
     viewport:{width:390,height:844},reducedMotion:"reduce"});
   await page.goto("/");
+  await expect(page.locator(".steer:visible")).toHaveCount(0);
   const item = page.locator(".wall:not(.inner) [aria-label='Look closer — Gouache 03']");
   const initial = (await item.boundingBox())!.x;
   const client = await page.context().newCDPSession(page);
@@ -157,16 +159,66 @@ test("collection covers and all detail images use the extracted artwork", async 
   for (const url of covers) expect(url).toContain("-preview.webp");
   for (const group of catalog) {
     for (const work of group.works) {
-      const [width,height,alpha] = await page.evaluate(async (id) => {
+      const [width,height,alpha] = await page.evaluate(async (url) => {
         const img = new Image();
-        img.src = "/art/"+id+".webp?v=2";
+        img.src = url;
         await img.decode();
         const ctx = document.createElement("canvas").getContext("2d")!;
         ctx.drawImage(img,0,0);
         return [img.naturalWidth,img.naturalHeight,ctx.getImageData(0,0,1,1).data[3]];
-      }, work.id);
+      }, art(work, "full"));
       expect([width,height]).toEqual([work.width,work.height]);
       if (["mixed-media-01","gouache-06","whimsical-minis-02","whimsical-minis-03"].includes(work.id)) expect(alpha).toBe(0);
     }
   }
+});
+
+test("edge steering walks toward the pointer and stops in the center or during search", async ({page}) => {
+  await page.goto("/");
+  const walk = page.locator(".walk");
+  const item = page.locator(".wall:not(.inner) [aria-label='Look closer — Gouache 03']");
+  const position = async () => (await item.boundingBox())!.x;
+  const origin = await position();
+  // Start from the settled view, then enable continuous motion.
+  await page.emulateMedia({reducedMotion:"no-preference"});
+  await expect(page.locator(".walk-hint")).toContainText("Move to either edge");
+  await page.mouse.move(1320,405);
+  await expect(page.getByRole("button", {name:"Walk right"})).toHaveAttribute("data-active","true");
+  await expect.poll(position).toBeLessThan(origin-20);
+  await page.mouse.move(720,440);
+  await expect(walk).toHaveAttribute("data-direction","0");
+  await page.waitForTimeout(450);
+  const paused = await position();
+  await page.mouse.move(830,390);
+  await page.waitForTimeout(300);
+  expect(await position()).toBeCloseTo(paused,1);
+  await page.mouse.move(90,420);
+  await expect(page.getByRole("button", {name:"Walk left"})).toHaveAttribute("data-active","true");
+  await expect.poll(position).toBeGreaterThan(paused+20);
+  await page.keyboard.press("Control+k");
+  await expect(page.getByRole("textbox")).toBeFocused();
+  await expect(walk).toHaveAttribute("data-direction","0");
+  await page.mouse.move(35,440);
+  await expect(walk).toHaveAttribute("data-direction","0");
+  await page.keyboard.press("Escape");
+  await page.mouse.move(1420,75);
+  await expect(walk).toHaveAttribute("data-direction","0");
+});
+
+test("side arrow clicks take one step with reduced motion and close-ups block steering", async ({page}) => {
+  await page.goto("/");
+  const item = page.locator(".wall:not(.inner) [aria-label='Look closer — Gouache 03']");
+  const origin = (await item.boundingBox())!.x;
+  await page.mouse.move(1400,450);
+  await expect(page.locator(".walk")).toHaveAttribute("data-direction","0");
+  await page.getByRole("button", {name:"Walk right"}).click();
+  await expect.poll(async () => (await item.boundingBox())!.x).toBeLessThan(origin-60);
+  await page.getByRole("button", {name:"Walk left"}).click();
+  await expect.poll(async () => (await item.boundingBox())!.x).toBeCloseTo(origin,1);
+  await page.mouse.click(720,420);
+  await expect(page.locator(".looking")).toBeVisible();
+  await page.emulateMedia({reducedMotion:"no-preference"});
+  await page.mouse.move(1400,450);
+  await expect(page.locator(".steer")).toHaveCount(0);
+  await expect(page.locator(".walk")).toHaveAttribute("data-direction","0");
 });

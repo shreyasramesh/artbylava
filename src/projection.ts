@@ -16,12 +16,12 @@ const unit = (v: Vec) => {
 const surface = (inner: boolean) => inner ? 7.46 : 11.94;
 const angleAt = (step: number, inner: boolean) => step * spacing + (inner ? 0.04 : 0);
 
-export function stroll(angle: number, x = 0, y = 0, time = 0, entrance = false): Pose {
+export function stroll(angle: number, entrance = false): Pose {
   const radius = entrance ? 9.7 / Math.sqrt(10) : 9.7;
   const a = entrance ? angle - Math.atan(3) : angle;
   return {
-    eye: polar(radius, a, 1.55 + 0.012 * sin(time * 1.4)),
-    aim: polar(radius, a + 0.32 + x * 0.25, 1.5 + y * 0.25)
+    eye: polar(radius, a, 1.55),
+    aim: polar(radius, a + 0.32, 1.5)
   };
 }
 

@@ -1,4 +1,4 @@
-import catalog from "./catalog.json";
+import catalog from "./catalog.json" with { type: "json" };
 
 export type Artwork = {
   id: string;
@@ -36,7 +36,7 @@ export function number(n: number) {
 }
 
 export function art(item: Artwork, size: "small" | "preview" | "full" = "preview") {
-  return "/art/" + item.id + (size === "full" ? "" : "-" + size) + ".webp?v=2";
+  return "/art/" + item.id + (size === "full" ? "" : "-" + size) + ".webp?v=3";
 }
 
 export function cover(collection: Collection) {

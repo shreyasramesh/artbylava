@@ -161,7 +161,11 @@ export function Header() {
       <button className="icon dismiss" aria-label="Close help" onClick={close}><Icon name="close"/></button>
       <p className="eyebrow">Need help?</p><a href={"mailto:" + email}>{email}</a>
       <dl>
-        <dt>Walk through the gallery</dt><dd>Scroll or swipe to walk. Use the arrows to skip to another collection.</dd>
+        <dt>Walk through the gallery</dt><dd>
+          <span className="steering-help">Move toward a side arrow to walk. Return to the center to stop. </span>
+          <span className="step-help">Click a side arrow for one step. </span>
+          Scroll, drag or swipe to walk. The bottom arrows skip between collections.
+        </dd>
         <dt>Look closer</dt><dd>Select a painting to move closer. Select it again to see the full work, or select the wall to step back.</dd>
         <dt>Find and save work</dt><dd>Press ⌘K or Ctrl K to search. Bookmarks stay in this browser.</dd>
       </dl>

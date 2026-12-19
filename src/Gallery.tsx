@@ -48,17 +48,36 @@ function useTour() {
   const [arriving, setArriving] = useState(firstVisit && !quiet);
   const motion = useRef({
     angle: lastAngle, target: lastAngle, start: firstVisit && !quiet ? performance.now() : null,
-    x: 0, y: 0, pose: arriving ? stroll(lastAngle - 5, 0, 0, 0, true) : stroll(lastAngle)
+    steering: 0, braking: false, idle: false, pose: arriving ? stroll(lastAngle - 5, true) : stroll(lastAngle)
   });
   const [focus, setFocus] = useState<Focus | null>(null);
   const [frame, setFrame] = useState(() => ({ angle: lastAngle, pose: stroll(lastAngle) }));
   const [revision, refresh] = useState(0);
+  const [direction, setDirection] = useState(0);
+  function steer(speed: number) {
+    const m = motion.current;
+    if (m.steering === speed) return;
+    // The controls fade in during the last second of the entrance.
+    // Hand control over as soon as the visitor starts steering.
+    if (speed) m.start = null;
+    m.braking = !speed;
+    m.steering = speed;
+    setDirection(Math.sign(speed));
+  }
   useEffect(() => {
     firstVisit = false;
     const media = matchMedia("(prefers-reduced-motion: reduce)");
-    const change = () => setQuiet(media.matches);
+    const stop = () => steer(0);
+    const change = () => { stop(); setQuiet(media.matches); };
     media.addEventListener("change", change);
-    return () => { media.removeEventListener("change", change); lastAngle = motion.current.target; };
+    window.addEventListener("blur", stop);
+    document.addEventListener("visibilitychange", stop);
+    return () => {
+      media.removeEventListener("change", change);
+      window.removeEventListener("blur", stop);
+      document.removeEventListener("visibilitychange", stop);
+      lastAngle = motion.current.target;
+    };
   }, []);
 
   useLayoutEffect(() => {
@@ -69,25 +88,36 @@ function useTour() {
       const dt = Math.max(0, Math.min(1/30, (now - prior)/1000));
       prior = now;
       const t = m.start === null || quiet ? 1 : Math.min(1, (now - m.start)/5000);
+      if (m.steering && (focus || quiet || document.querySelector("[data-overlay]"))) steer(0);
       if (t < 1) {
         m.angle = m.target - 5 * (1-t) ** 3;
+      } else if (m.steering) {
+        // The outer wall runs counterclockwise. Walking right brings the
+        // paintings on the right toward the center. Leave no wheel inertia.
+        m.start = null;
+        m.angle -= m.steering * spacing * dt;
+        m.target = m.angle;
       } else {
         m.start = null;
-        if (!quiet && !focus) m.target += dt * 0.0075;
         m.angle += (m.target - m.angle) * (quiet ? 1 : 1 - Math.exp(-2.45 * dt));
       }
       if (arriving && t >= 0.8) setArriving(false);
-      const pose = focus ? closeUp(focus) : quiet ? stroll(m.angle) : stroll(m.angle, m.x, m.y, now / 1000);
-      m.pose = quiet ? pose : blend(m.pose, pose, 1 - Math.exp(-(1 + 1.9*t*t) * dt));
+      const pose = focus ? closeUp(focus) : stroll(m.angle);
+      const speed = m.braking ? 26 : m.steering ? 14 : 1 + 1.9*t*t;
+      m.idle = quiet || (!m.steering && t === 1 && Math.abs(m.target - m.angle) < .00001 &&
+        pose.eye.every((n,i) => Math.abs(n - m.pose.eye[i]) < .0001 && Math.abs(pose.aim[i] - m.pose.aim[i]) < .0001));
+      m.pose = m.idle ? pose : blend(m.pose, pose, 1 - Math.exp(-speed * dt));
       setFrame({ angle: m.angle, pose: m.pose });
-      if (!quiet) request = requestAnimationFrame(tick);
+      if (!m.idle) request = requestAnimationFrame(tick);
     };
     tick(prior);
     return () => cancelAnimationFrame(request);
-  }, [quiet, focus, revision, arriving]);
+  }, [quiet, focus, revision, arriving, direction]);
 
   function move(delta: number) {
     const m = motion.current;
+    steer(0);
+    m.braking = false;
     if (m.start !== null) {
       m.start = null;
       m.target = m.angle;
@@ -95,7 +125,7 @@ function useTour() {
     }
     m.target += delta;
     setFocus(null);
-    if (quiet) refresh(n => n + 1);
+    if (m.idle) refresh(n => n + 1);
   }
   function jump(dir: number) {
     const m = motion.current;
@@ -106,13 +136,13 @@ function useTour() {
     m.start = null;
     move(delta);
   }
-  return { frame, focus, setFocus, arriving, motion, move, jump };
+  return { frame, focus, setFocus, arriving, move, jump, direction, steer, quiet };
 }
 
 export function Gallery() {
   const navigate = useNavigate();
   const { width, height } = useSize();
-  const { frame, focus, setFocus, arriving, motion, move, jump } = useTour();
+  const { frame, focus, setFocus, arriving, move, jump, direction, steer, quiet } = useTour();
   const [tip, setTip] = useState("");
   const cursor = useRef<HTMLSpanElement>(null);
   const scene = camera(width, height, frame.pose);
@@ -126,15 +156,17 @@ export function Gallery() {
       navigate(item.work ? workPath(item.work) : collectionPath(item.collection));
       return;
     }
-    if (motion.current.start !== null) move(0);
+    move(0);
     setFocus({ step, inner, plaque: !item.work });
     setTip(item.work ? "Open artwork" : "Open collection");
   }
 
   useKeys(key => {
-    if (key === "Escape") { setFocus(null); setTip(""); }
-    if (key === "ArrowLeft") move(-2 * spacing);
-    if (["ArrowRight", "ArrowUp", "ArrowDown"].includes(key)) move(2 * spacing);
+    if (key === "Escape") { steer(0); setFocus(null); setTip(""); }
+    if (key === "ArrowLeft") move(spacing);
+    if (key === "ArrowRight") move(-spacing);
+    if (key === "ArrowUp") move(2 * spacing);
+    if (key === "ArrowDown") move(-2 * spacing);
     if (key === "Enter") activate(focus?.step ?? Math.round(frame.angle / spacing + 4), !!focus?.inner);
   });
   const pan = usePan(
@@ -169,20 +201,32 @@ export function Gallery() {
   }
 
   return <div className={"gallery fullscreen" + (arriving ? " arriving" : "") + (focus ? " looking" : "")} aria-label="Art gallery">
-    <div className="walk" {...pan} onClick={() => { setFocus(null); setTip(""); }}
+    <div className="walk" data-direction={direction} {...pan} onClick={() => { setFocus(null); setTip(""); }}
+      onPointerDownCapture={() => { steer(0); setTip(""); }}
       onMouseMove={e => {
-        if (cursor.current) cursor.current.style.transform = "translate(" + (e.clientX + 16) + "px," + (e.clientY + 16) + "px)";
-        if (!matchMedia("(hover: hover)").matches) return;
-        motion.current.x = 2 * e.clientX / width - 1;
-        motion.current.y = 1 - 2 * e.clientY / height;
+        if (e.buttons || !matchMedia("(hover: hover) and (pointer: fine)").matches) return;
+        const x = e.clientX / width, y = e.clientY / height;
+        const edge = 1 - Math.min(x, 1-x) / 0.17;
+        const walking = !quiet && !focus && !arriving && edge > 0 && y > .16 && y < .78
+          && !document.querySelector("[data-overlay]");
+        steer(walking ? Math.sign(x-.5) * (.35 + 1.45 * edge) : 0);
+        if (cursor.current) cursor.current.style.transform = "translate(" + Math.min(e.clientX + 16, width-165) + "px," + (e.clientY + 16) + "px)";
         const hint = (e.target as HTMLElement).closest(".painting")?.getAttribute("aria-label");
-        if (!e.buttons && hint) setTip(hint.split(" — ")[0]);
+        setTip(hint ? hint.split(" — ")[0] : "");
       }}
-      onMouseLeave={() => { motion.current.x = motion.current.y = 0; setTip(""); }}>
+      onMouseLeave={() => { steer(0); setTip(""); }}>
       <svg className="floor" width={width} height={height} aria-hidden="true"><path d={scene.floor} fillRule="evenodd"/></svg>
       {wall(false)}
       {wall(true)}
-      <span ref={cursor} className="tip micro" hidden={!tip} aria-hidden="true">{tip}</span>
+      {!focus && !arriving && [-1, 1].map(side =>
+        <button key={side} className={"round steer " + (side < 0 ? "left" : "right")}
+          aria-label={side < 0 ? "Walk left" : "Walk right"}
+          data-active={direction === side}
+          onClick={e => { e.stopPropagation(); move(-side * spacing); }}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18m-8-8 8 8-8 8"/></svg>
+        </button>
+      )}
+      <span ref={cursor} className="tip micro" hidden={!tip || !!direction} aria-hidden="true">{tip}</span>
     </div>
     <div className="gallery-caption" aria-live="polite">
       <p className="micro">You are walking past</p>
@@ -190,15 +234,15 @@ export function Gallery() {
       <Link to={collectionPath(collection)} className="enter">Enter the collection →</Link>
     </div>
     <div className="gallery-arrows">
-      <button className="round" aria-label="Previous collection" onClick={() => jump(-1)}>←</button>
-      <button className="round" aria-label="Next collection" onClick={() => jump(1)}>→</button>
+      <button className="round" aria-label="Previous collection" title="Previous collection" onClick={() => jump(-1)}>←</button>
+      <button className="round" aria-label="Next collection" title="Next collection" onClick={() => jump(1)}>→</button>
     </div>
     <p className="walk-hint micro">
       {focus ? <>
         <span className="desktop">Click the {focus.plaque ? "card" : "painting"} to open it</span><span className="touch">Tap the {focus.plaque ? "card" : "painting"} to open it</span>
         <span className="desktop">Esc or click away to step back</span><span className="touch">Tap away to step back</span>
       </> : <>
-        <span className="desktop">Scroll or drag to walk round</span><span className="touch">Swipe to walk round</span>
+        <span className="desktop">{quiet ? "Click a side arrow to walk" : direction ? "Move to the center to stop" : "Move to either edge to walk"}</span><span className="touch">Swipe to walk round</span>
         <span className="desktop">Click a painting to look closer</span><span className="touch">Tap a painting to look closer</span>
       </>}
     </p>

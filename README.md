@@ -34,7 +34,9 @@ For a new piece, add its stable ID, full image dimensions and accessible descrip
 
 The gallery, covers, search and saved works all use the extracted art. [data.ts](src/data.ts) selects a representative work per collection. The moon and two miniatures use transparent cutouts from Materialist’s BiRefNet segmentation step. Flat art was aligned to its painted edges using four-point perspective correction, with signed paper margins preserved. The original photographs are available through the source links and the initial Git revision.
 
-The front page projects wall and painting positions with [projection.ts](src/projection.ts). The collection view animates the hanging sheets separately. Both support keyboard navigation and the system reduced-motion preference.
+Gouache 02–07, San Francisco in Watercolor 03 and Whimsical Minis 05 have localized glare corrections. Generative retouches guided lighting adjustments on the original photographs and supplied some detail in the strongest reflections. The extracted photographs before retouching are in commit `a0e0b3f`. When replacing images, update the cache version in `art()` in [data.ts](src/data.ts).
+
+The front page projects wall and painting positions with [projection.ts](src/projection.ts). Move the mouse toward a side arrow to walk faster and back to the center to stop. Clicking a side arrow or pressing the left or right key moves one step. The lower arrows change collections. Touch devices use swipes. Reduced motion disables hover steering and keeps single steps available.
 
 ## Deployment
 

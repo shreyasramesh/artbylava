@@ -222,3 +222,65 @@ test("side arrow clicks take one step with reduced motion and close-ups block st
   await expect(page.locator(".steer")).toHaveCount(0);
   await expect(page.locator(".walk")).toHaveAttribute("data-direction","0");
 });
+
+test.describe("gallery footsteps", () => {
+  // Observe the real Web Audio graph without replacing decoding or playback.
+  test.beforeEach(async ({page}) => {
+    await page.addInitScript(() => {
+      const start = AudioBufferSourceNode.prototype.start;
+      AudioBufferSourceNode.prototype.start = function(when, offset, duration) {
+        start.call(this, when, offset, duration);
+        if (this.context.state === "running" && this.buffer) {
+          const frames = this.buffer.getChannelData(0);
+          const sample = Math.round((offset ?? 0) * this.buffer.sampleRate);
+          const audible = frames.subarray(sample, sample + 5000).some(value => Math.abs(value) > .01);
+          if (audible) document.body.dataset.steps = (document.body.dataset.steps ?? "") + offset + ",";
+        }
+      };
+    });
+  });
+
+  test("one sound per step, silent close-ups and collection skips, persistent mute", async ({page}) => {
+    await page.goto("/");
+    const sound = page.getByRole("button", {name:"Footstep sounds"});
+    const body = page.locator("body");
+    await page.locator(".sound-toggle").click();
+    await expect(sound).toHaveAttribute("aria-pressed","true");
+    await page.mouse.click(720,420);
+    await expect(page.locator(".looking")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await page.getByRole("button", {name:"Next collection"}).click();
+    await page.getByRole("button", {name:"Walk left"}).click();
+    await expect(body).toHaveAttribute("data-steps","0,");
+    await page.waitForTimeout(300);
+    await page.keyboard.press("ArrowRight");
+    await expect(body).toHaveAttribute("data-steps","0,0.75,");
+    await sound.click();
+    await expect(sound).toHaveText("Sound off");
+    await page.reload();
+    await expect(sound).toHaveText("Sound off");
+    await page.getByRole("button", {name:"Walk right"}).click();
+    await page.waitForTimeout(300);
+    await expect(body).not.toHaveAttribute("data-steps",/.+/);
+    await sound.click();
+    await expect(sound).toHaveText("Sound on");
+    await page.mouse.move(725,420);
+    await page.mouse.wheel(0,120);
+    await expect(body).toHaveAttribute("data-steps","0,");
+  });
+
+  test("walking activates audio, repeats at the edge and stops at the center", async ({page}) => {
+    await page.goto("/");
+    await page.getByRole("button", {name:"Walk right"}).click();
+    const body = page.locator("body");
+    await expect(body).toHaveAttribute("data-steps","0,");
+    await page.emulateMedia({reducedMotion:"no-preference"});
+    await expect(page.locator(".walk-hint")).toContainText("Move to either edge");
+    await page.mouse.move(1425,445);
+    await expect(body).toHaveAttribute("data-steps",/^0,0\.75,1\.5,/);
+    await page.mouse.move(720,420);
+    const paused = await body.getAttribute("data-steps");
+    await page.waitForTimeout(850);
+    expect(await body.getAttribute("data-steps")).toBe(paused);
+  });
+});

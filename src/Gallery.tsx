@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { art, byId, collections, collectionPath, mod, workPath } from "./data";
 import type { Collection, Work } from "./data";
 import { reducedMotion, useKeys, usePan, useSize } from "./motion";
+import { useFootsteps } from "./footsteps";
 import { blend, camera, closeUp, spacing, stroll, units } from "./projection";
 import type { Focus } from "./projection";
 import "./gallery.css";
@@ -43,12 +44,12 @@ const Painting = memo(function Painting({ item, close }: { item: Panel; close: b
   </>;
 });
 
-function useTour() {
+function useTour(sound: ReturnType<typeof useFootsteps>["player"]) {
   const [quiet, setQuiet] = useState(reducedMotion);
   const [arriving, setArriving] = useState(firstVisit && !quiet);
   const motion = useRef({
     angle: lastAngle, target: lastAngle, start: firstVisit && !quiet ? performance.now() : null,
-    steering: 0, braking: false, idle: false, pose: arriving ? stroll(lastAngle - 5, true) : stroll(lastAngle)
+    steering: 0, panning: false, braking: false, idle: false, pose: arriving ? stroll(lastAngle - 5, true) : stroll(lastAngle)
   });
   const [focus, setFocus] = useState<Focus | null>(null);
   const [frame, setFrame] = useState(() => ({ angle: lastAngle, pose: stroll(lastAngle) }));
@@ -60,6 +61,7 @@ function useTour() {
     // The controls fade in during the last second of the entrance.
     // Hand control over as soon as the visitor starts steering.
     if (speed) m.start = null;
+    m.panning = false;
     m.braking = !speed;
     m.steering = speed;
     setDirection(Math.sign(speed));
@@ -88,6 +90,7 @@ function useTour() {
       const dt = Math.max(0, Math.min(1/30, (now - prior)/1000));
       prior = now;
       const t = m.start === null || quiet ? 1 : Math.min(1, (now - m.start)/5000);
+      const before = m.angle;
       if (m.steering && (focus || quiet || document.querySelector("[data-overlay]"))) steer(0);
       if (t < 1) {
         m.angle = m.target - 5 * (1-t) ** 3;
@@ -101,6 +104,10 @@ function useTour() {
         m.start = null;
         m.angle += (m.target - m.angle) * (quiet ? 1 : 1 - Math.exp(-2.45 * dt));
       }
+      if (!focus && (m.steering || m.panning)) {
+        const distance = Math.abs(m.angle - before) / spacing;
+        if (distance > 0.08 * dt) sound.travel(distance);
+      }
       if (arriving && t >= 0.8) setArriving(false);
       const pose = focus ? closeUp(focus) : stroll(m.angle);
       const speed = m.braking ? 26 : m.steering ? 14 : 1 + 1.9*t*t;
@@ -112,11 +119,13 @@ function useTour() {
     };
     tick(prior);
     return () => cancelAnimationFrame(request);
-  }, [quiet, focus, revision, arriving, direction]);
+  }, [quiet, focus, revision, arriving, direction, sound]);
 
-  function move(delta: number) {
+  function move(delta: number, input: "step" | "pan" | "skip" = "step") {
     const m = motion.current;
     steer(0);
+    m.panning = input === "pan";
+    if (input === "step" && delta) void sound.step();
     m.braking = false;
     if (m.start !== null) {
       m.start = null;
@@ -134,7 +143,7 @@ function useTour() {
     const circumference = bays.length * spacing;
     const delta = dir * mod((destination - m.target) * dir, circumference);
     m.start = null;
-    move(delta);
+    move(delta, "skip");
   }
   return { frame, focus, setFocus, arriving, move, jump, direction, steer, quiet };
 }
@@ -142,7 +151,8 @@ function useTour() {
 export function Gallery() {
   const navigate = useNavigate();
   const { width, height } = useSize();
-  const { frame, focus, setFocus, arriving, move, jump, direction, steer, quiet } = useTour();
+  const sound = useFootsteps();
+  const { frame, focus, setFocus, arriving, move, jump, direction, steer, quiet } = useTour(sound.player);
   const [tip, setTip] = useState("");
   const cursor = useRef<HTMLSpanElement>(null);
   const scene = camera(width, height, frame.pose);
@@ -170,8 +180,8 @@ export function Gallery() {
     if (key === "Enter") activate(focus?.step ?? Math.round(frame.angle / spacing + 4), !!focus?.inner);
   });
   const pan = usePan(
-    (delta, wheel) => { setTip(""); move(delta * (wheel ? 0.0009 : 0.0022)); },
-    speed => { if (speed) move(0.0022 * 220 * Math.max(-3, Math.min(3, speed))); },
+    (delta, wheel) => { setTip(""); move(delta * (wheel ? 0.0009 : 0.0022), "pan"); },
+    speed => { if (speed) move(0.0022 * 220 * Math.max(-3, Math.min(3, speed)), "pan"); },
     true
   );
 
@@ -228,6 +238,17 @@ export function Gallery() {
       )}
       <span ref={cursor} className="tip micro" hidden={!tip || !!direction} aria-hidden="true">{tip}</span>
     </div>
+    {typeof AudioContext !== "undefined" && !arriving &&
+      <button type="button" className="sound-toggle micro" aria-label="Footstep sounds"
+        aria-pressed={sound.ready} title={sound.ready ? "Mute footsteps" : "Enable footsteps"}
+        onClick={sound.toggle}>
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+          strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M3 9h4l5-4v14l-5-4H3z"/>
+          <path d={sound.ready ? "M16 9a5 5 0 0 1 0 6M19 6a9 9 0 0 1 0 12" : "m16 10 5 5m0-5-5 5"}/>
+        </svg>
+        {sound.ready ? "Sound on" : sound.muted ? "Sound off" : "Enable sound"}
+      </button>}
     <div className="gallery-caption" aria-live="polite">
       <p className="micro">You are walking past</p>
       <h1 key={collection.id}>{collection.name}</h1>

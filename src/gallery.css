@@ -18,6 +18,24 @@
 .walk, .wall, .floor { position: absolute; inset: 0; }
 .walk { cursor: grab; touch-action: none; user-select: none; overflow: hidden; }
 .walk:active { cursor: grabbing; }
+.sound-toggle {
+  position: absolute;
+  top: calc(var(--bar) + 10px);
+  left: var(--pad);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  padding: 0 13px;
+  border: 1px solid var(--border);
+  border-radius: 32px;
+  background: var(--glass);
+  backdrop-filter: blur(10px);
+}
+.sound-toggle:hover { color: var(--paper); background: var(--ink); }
+@media (max-width: 360px) {
+  .sound-toggle { font-size: 0; gap: 0; padding: 0 9px; }
+}
 .floor { fill: var(--floor); pointer-events: none; }
 .wall { isolation: isolate; pointer-events: none; }
 .wall svg { fill: var(--outer); pointer-events: none; }
